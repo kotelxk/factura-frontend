@@ -74,12 +74,15 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
     color: '#fff',
     textTransform: 'none',
     fontWeight: 500,
-    px: 1.5,
+    minWidth: 0,
+    px: { xs: 0.75, xl: 1.25 },
+    fontSize: { xs: 13, xl: 14 },
     '&:hover': {
       backgroundColor: 'rgba(255, 255, 255, 0.12)',
     },
     '& .MuiButton-startIcon': {
-      mr: 0.8,
+      mr: 0.65,
+      '@media (max-width: 1349px)': { display: 'none' },
     },
   };
 
@@ -98,18 +101,20 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
           boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
         }}
       >
-        <Container maxWidth="xl">
+        <Container maxWidth={false} disableGutters sx={{ overflowX: 'auto' }}>
           <Toolbar
+            disableGutters
             sx={{
               display: 'flex',
               alignItems: 'center',
-              width: '100%',
+              minWidth: 'max-content',
+              px: { xs: 1.5, xl: 2.5 },
+              gap: { xs: 1, xl: 2 },
+              whiteSpace: 'nowrap',
               py: 1.2,
-              flexWrap: 'wrap',
-              rowGap: 1,
             }}
           >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
               <img
                 src={logo}
                 alt="Logo del Ministerio"
@@ -122,9 +127,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
 
             <Stack
               direction="row"
-              spacing={1}
-              useFlexGap
-              sx={{ alignItems: 'center', flexWrap: 'wrap', ml: { xs: 0, lg: 4 } }}
+              sx={{ alignItems: 'center', flexGrow: 1, justifyContent: 'space-evenly' }}
             >
               <Link to="/bienvenida" style={{ textDecoration: 'none' }}>
                 <Button startIcon={<HomeIcon />} sx={navButtonStyle}>
@@ -224,7 +227,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
               )}
             </Stack>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, xl: 1.25 } }}>
               <SelectorTema sx={{ color: 'white' }} />
               <PersonIcon fontSize="small" sx={{ color: '#fff' }} />
 
@@ -242,7 +245,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
                   fontWeight: 600,
                   color: '#fff',
                   borderColor: 'rgba(255, 255, 255, 0.7)',
-                  px: 2.5,
+                  px: { xs: 1.25, xl: 2 },
                   '&:hover': {
                     backgroundColor: 'rgba(255, 255, 255, 0.12)',
                     borderColor: '#fff',
