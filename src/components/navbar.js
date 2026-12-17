@@ -75,7 +75,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
     textTransform: 'none',
     fontWeight: 500,
     minWidth: 0,
-    px: { xs: 0.75, xl: 1.25 },
+    px: 0.625,
     fontSize: { xs: 13, xl: 14 },
     '&:hover': {
       backgroundColor: 'rgba(255, 255, 255, 0.12)',
@@ -111,7 +111,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
               px: { xs: 1.5, xl: 2.5 },
               gap: { xs: 1, xl: 2 },
               whiteSpace: 'nowrap',
-              py: 1.2,
+              height: '72px',
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
