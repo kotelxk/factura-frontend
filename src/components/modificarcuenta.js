@@ -589,7 +589,7 @@ if (
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
       <Paper elevation={4} sx={{ p: 4, borderRadius: 4 }}>
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold', color: '#1e3a8a' }}>
+        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold', color: 'var(--sicoba-titulo)' }}>
           Modificar Cuenta
         </Typography>
 
@@ -611,7 +611,7 @@ if (
 
           {/* NUEVO: bloque para reemplazar PDF */}
           <Box sx={{ mb: 3, mt: 1 }}>
-            <Typography sx={{ fontWeight: 'bold', color: '#1e3a8a', mb: 1 }}>
+            <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)', mb: 1 }}>
               PDF adjunto
             </Typography>
 
@@ -660,7 +660,7 @@ if (
             <Button
               variant="contained"
               type="submit"
-              sx={{ bgcolor: '#1e3a8a' }}
+              sx={{ color: '#fff', bgcolor: '#1e3a8a' }}
               disabled={subiendoPdf}
             >
               {subiendoPdf ? 'Subiendo PDF...' : 'Guardar Cambios'}

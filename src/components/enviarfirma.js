@@ -328,7 +328,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
               <Box>
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 3 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 3 }}
                 >
                   Pendientes de Envío de Firma
                 </Typography>
@@ -348,7 +348,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                       label="Filtrar Empresa / Provincia"
                     >
                       {!isProvincial && (
-                        <MenuItem value="Todas" sx={{ fontWeight: 'bold', color: '#1e3a8a' }}>
+                        <MenuItem value="Todas" sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)' }}>
                           Ver todas las empresas
                         </MenuItem>
                       )}
@@ -383,7 +383,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                 ) : (
                   <TableContainer
                     component={Box}
-                    sx={{ maxHeight: '65vh', borderRadius: 2, border: '1px solid #e0e0e0' }}
+                    sx={{ maxHeight: '65vh', borderRadius: 2, border: '1px solid var(--sicoba-borde)' }}
                   >
                     <Table size="small" stickyHeader>
                       <TableHead>
@@ -425,7 +425,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                                 startIcon={<FaPenNib />}
                                 onClick={() => handleAbrirFormulario(cuenta)}
                                 sx={{
-                                  backgroundColor: '#1e3a8a',
+                                  color: '#fff', backgroundColor: '#1e3a8a',
                                   textTransform: 'none',
                                   borderRadius: 2
                                 }}
@@ -448,7 +448,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
 
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 4 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 4 }}
                 >
                   Registrar Firma
                 </Typography>
@@ -494,7 +494,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                       sx={{
                         py: 1.5,
                         fontWeight: 'bold',
-                        background: '#1e3a8a',
+                        color: '#fff', background: '#1e3a8a',
                         borderRadius: 2
                       }}
                     >

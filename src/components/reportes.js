@@ -1,3 +1,4 @@
+import { useTheme } from '@mui/material/styles';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
@@ -64,7 +65,7 @@ const MESES = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
-const COLORES = [
+const COLORES_CLAROS = [
   '#1e3a8a',
   '#2b5fc7',
   '#2e7d32',
@@ -170,7 +171,23 @@ const buildClienteKey = (fila) => {
 const buildClienteLabel = ({ numeroCliente, ubicacion }) =>
   `${ubicacion || 'Sin ubicación'} — Nº ${numeroCliente || 'Sin cliente'}`;
 
+const COLORES_OSCUROS = [
+  '#93c5fd', '#60a5fa', '#86efac', '#fdba74',
+  '#d8b4fe', '#67e8f9', '#fca5a5', '#fcd34d',
+];
+
 const Reportes = () => {
+  const { palette } = useTheme();
+  const oscuro = palette.mode === 'dark';
+  const colores = oscuro ? COLORES_OSCUROS : COLORES_CLAROS;
+  const tooltipProps = {
+    contentStyle: {
+      backgroundColor: palette.background.paper,
+      borderColor: palette.divider,
+      color: palette.text.primary,
+    },
+    itemStyle: { color: palette.text.primary },
+  };
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [facturas, setFacturas] = useState([]);
@@ -639,12 +656,12 @@ const datosGraficoServiciosVisual = useMemo(() => {
     return item ? getLabel(item) : value;
   };
 
-  const renderStatCard = (title, value, icon, color = '#1e3a8a') => (
+  const renderStatCard = (title, value, icon, color = colores[0]) => (
     <Card
       sx={{
         borderRadius: 4,
         boxShadow: '0px 8px 24px rgba(0,0,0,0.06)',
-        border: '1px solid #eef2f7',
+        border: '1px solid var(--sicoba-borde-suave)',
         height: '100%',
       }}
     >
@@ -681,10 +698,10 @@ const datosGraficoServiciosVisual = useMemo(() => {
 
   const sectionHeader = (title) => (
     <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 3 }}>
-      <Typography variant="h5" sx={{ color: '#1e3a8a', fontWeight: 'bold' }}>
+      <Typography variant="h5" sx={{ color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}>
         {title}
       </Typography>
-      <Button startIcon={<ArrowBackIcon />} onClick={volverInicio} sx={{ color: '#1e3a8a' }}>
+      <Button startIcon={<ArrowBackIcon />} onClick={volverInicio} sx={{ color: 'var(--sicoba-titulo)' }}>
         Volver
       </Button>
     </Stack>
@@ -706,15 +723,15 @@ const datosGraficoServiciosVisual = useMemo(() => {
           sx={{
             p: { xs: 2, sm: 4 },
             borderRadius: 5,
-            background: 'linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)',
-            border: '1px solid #edf2f7',
+            background: oscuro ? palette.background.paper : 'linear-gradient(180deg, #ffffff 0%, #f8fbff 100%)',
+            border: '1px solid var(--sicoba-borde-suave)',
             boxShadow: '0px 12px 40px rgba(15, 23, 42, 0.06)',
           }}
         >
           <Box sx={{ mb: 4 }}>
             <Typography
               variant="h4"
-              sx={{ color: '#1e3a8a', fontWeight: 'bold', textAlign: 'center', mb: 1 }}
+              sx={{ color: 'var(--sicoba-titulo)', fontWeight: 'bold', textAlign: 'center', mb: 1 }}
             >
               Centro de Reportes
             </Typography>
@@ -740,7 +757,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   sx={{
                     cursor: 'pointer',
                     borderRadius: 4,
-                    border: '1px solid #edf2f7',
+                    border: '1px solid var(--sicoba-borde-suave)',
                     boxShadow: '0px 8px 24px rgba(0,0,0,0.05)',
                     transition: '0.2s ease',
                     '&:hover': { transform: 'translateY(-3px)', boxShadow: '0px 16px 36px rgba(0,0,0,0.08)' },
@@ -753,8 +770,8 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           width: 52,
                           height: 52,
                           borderRadius: '16px',
-                          bgcolor: '#1e3a8a14',
-                          color: '#1e3a8a',
+                          bgcolor: oscuro ? '#93c5fd22' : '#1e3a8a14',
+                          color: 'var(--sicoba-titulo)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -779,7 +796,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   sx={{
                     cursor: 'pointer',
                     borderRadius: 4,
-                    border: '1px solid #edf2f7',
+                    border: '1px solid var(--sicoba-borde-suave)',
                     boxShadow: '0px 8px 24px rgba(0,0,0,0.05)',
                     transition: '0.2s ease',
                     '&:hover': { transform: 'translateY(-3px)', boxShadow: '0px 16px 36px rgba(0,0,0,0.08)' },
@@ -792,8 +809,8 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           width: 52,
                           height: 52,
                           borderRadius: '16px',
-                          bgcolor: '#1e3a8a14',
-                          color: '#1e3a8a',
+                          bgcolor: oscuro ? '#93c5fd22' : '#1e3a8a14',
+                          color: 'var(--sicoba-titulo)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -818,7 +835,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   sx={{
                     cursor: 'pointer',
                     borderRadius: 4,
-                    border: '1px solid #edf2f7',
+                    border: '1px solid var(--sicoba-borde-suave)',
                     boxShadow: '0px 8px 24px rgba(0,0,0,0.05)',
                     transition: '0.2s ease',
                     '&:hover': { transform: 'translateY(-3px)', boxShadow: '0px 16px 36px rgba(0,0,0,0.08)' },
@@ -831,8 +848,8 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           width: 52,
                           height: 52,
                           borderRadius: '16px',
-                          bgcolor: '#1e3a8a14',
-                          color: '#1e3a8a',
+                          bgcolor: oscuro ? '#93c5fd22' : '#1e3a8a14',
+                          color: 'var(--sicoba-titulo)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -862,7 +879,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   p: { xs: 2, sm: 3 },
                   mb: 3,
                   borderRadius: 4,
-                  border: '1px solid #edf2f7',
+                  border: '1px solid var(--sicoba-borde-suave)',
                   boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                 }}
               >
@@ -980,7 +997,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                       setAccionCliente((v) => v + 1);
                     }}
                     sx={{
-                      bgcolor: '#1e3a8a',
+                      color: '#fff', bgcolor: '#1e3a8a',
                       borderRadius: 3.5,
                       textTransform: 'none',
                       fontWeight: 'bold',
@@ -1000,7 +1017,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                       setAccionCliente((v) => v + 1);
                     }}
                     sx={{
-                      bgcolor: '#2b5fc7',
+                      color: '#fff', bgcolor: '#2b5fc7',
                       borderRadius: 3.5,
                       textTransform: 'none',
                       fontWeight: 'bold',
@@ -1027,7 +1044,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           p: 2.5,
                           mb: 3,
                           borderRadius: 4,
-                          border: '1px solid #edf2f7',
+                          border: '1px solid var(--sicoba-borde-suave)',
                           boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                         }}
                       >
@@ -1038,13 +1055,13 @@ const datosGraficoServiciosVisual = useMemo(() => {
 
                         <Grid container spacing={2}>
                           <Grid item xs={12} md={4}>
-                            {renderStatCard('Boletas', detalleCliente.cantidadBoletas, <ReceiptLongIcon />, '#1e3a8a')}
+                            {renderStatCard('Boletas', detalleCliente.cantidadBoletas, <ReceiptLongIcon />, colores[0])}
                           </Grid>
                           <Grid item xs={12} md={4}>
-                            {renderStatCard('Monto total', formatMoney(detalleCliente.montoTotal), <PaidIcon />, '#2b5fc7')}
+                            {renderStatCard('Monto total', formatMoney(detalleCliente.montoTotal), <PaidIcon />, colores[1])}
                           </Grid>
                           <Grid item xs={12} md={4}>
-                            {renderStatCard('Pendiente', formatMoney(detalleCliente.pendiente), <TrendingUpIcon />, '#d32f2f')}
+                            {renderStatCard('Pendiente', formatMoney(detalleCliente.pendiente), <TrendingUpIcon />, colores[6])}
                           </Grid>
                         </Grid>
                       </Paper>
@@ -1054,25 +1071,25 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           p: 3,
                           mb: 3,
                           borderRadius: 4,
-                          border: '1px solid #edf2f7',
+                          border: '1px solid var(--sicoba-borde-suave)',
                           boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                         }}
                       >
-                        <Typography sx={{ fontWeight: 'bold', color: '#1e3a8a', mb: 2 }}>
+                        <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)', mb: 2 }}>
                           Evolución mensual del cliente
                         </Typography>
 
                         <Box sx={{ width: '100%', height: 360 }}>
                           <ResponsiveContainer>
                             <LineChart data={datosGraficoCliente}>
-                              <CartesianGrid strokeDasharray="3 3" />
-                              <XAxis dataKey="mes" />
-                              <YAxis tickFormatter={(v) => `$${(v || 0).toLocaleString('es-CL')}`} />
-                              <Tooltip formatter={(value) => formatMoney(value)} />
+                              <CartesianGrid stroke={palette.divider} strokeDasharray="3 3" />
+                              <XAxis stroke={palette.text.secondary} dataKey="mes" />
+                              <YAxis stroke={palette.text.secondary} tickFormatter={(v) => `$${(v || 0).toLocaleString('es-CL')}`} />
+                              <Tooltip {...tooltipProps} formatter={(value) => formatMoney(value)} />
                               <Line
                                 type="monotone"
                                 dataKey="total"
-                                stroke="#1e3a8a"
+                                stroke={colores[0]}
                                 strokeWidth={3}
                                 dot={{ r: 4 }}
                               />
@@ -1085,7 +1102,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                         component={Paper}
                         sx={{
                           borderRadius: 4,
-                          border: '1px solid #edf2f7',
+                          border: '1px solid var(--sicoba-borde-suave)',
                           boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                         }}
                       >
@@ -1128,7 +1145,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           p: 3,
                           mb: 3,
                           borderRadius: 4,
-                          border: '1px solid #edf2f7',
+                          border: '1px solid var(--sicoba-borde-suave)',
                           boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                         }}
                       >
@@ -1139,7 +1156,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                           spacing={1}
                           sx={{ mb: 2 }}
                         >
-                          <Typography sx={{ fontWeight: 'bold', color: '#1e3a8a' }}>
+                          <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)' }}>
                             Comparativa de clientes
                           </Typography>
                           <Chip
@@ -1158,26 +1175,26 @@ const datosGraficoServiciosVisual = useMemo(() => {
       barCategoryGap={18}
       barGap={4}
     >
-      <CartesianGrid strokeDasharray="3 3" />
-      <XAxis
+      <CartesianGrid stroke={palette.divider} strokeDasharray="3 3" />
+      <XAxis stroke={palette.text.secondary}
         type="number"
         tickFormatter={(v) => `$${(v || 0).toLocaleString('es-CL')}`}
       />
-      <YAxis
+      <YAxis stroke={palette.text.secondary}
         type="category"
         dataKey="cliente"
         width={220}
         interval={0}
         tick={{ fontSize: 12 }}
       />
-      <Tooltip
-        cursor={{ fill: 'rgba(30, 58, 138, 0.06)' }}
+      <Tooltip {...tooltipProps}
+        cursor={{ fill: palette.action.hover }}
         formatter={(value, name) => [formatMoney(value), name]}
       />
       <Legend />
-      <Bar dataKey="total" name="Monto total" fill="#2b5fc7" radius={[0, 6, 6, 0]} />
-      <Bar dataKey="montoPagado" name="Monto pagado" fill="#2e7d32" radius={[0, 6, 6, 0]} />
-      <Bar dataKey="pendiente" name="Pendiente" fill="#d32f2f" radius={[0, 6, 6, 0]} />
+      <Bar dataKey="total" name="Monto total" fill={colores[1]} radius={[0, 6, 6, 0]} />
+      <Bar dataKey="montoPagado" name="Monto pagado" fill={colores[2]} radius={[0, 6, 6, 0]} />
+      <Bar dataKey="pendiente" name="Pendiente" fill={colores[6]} radius={[0, 6, 6, 0]} />
     </BarChart>
   </ResponsiveContainer>
 </Box>
@@ -1187,7 +1204,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                         component={Paper}
                         sx={{
                           borderRadius: 4,
-                          border: '1px solid #edf2f7',
+                          border: '1px solid var(--sicoba-borde-suave)',
                           boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                         }}
                       >
@@ -1232,7 +1249,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   p: 2.5,
                   mb: 3,
                   borderRadius: 4,
-                  border: '1px solid #edf2f7',
+                  border: '1px solid var(--sicoba-borde-suave)',
                   boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                 }}
               >
@@ -1277,13 +1294,13 @@ const datosGraficoServiciosVisual = useMemo(() => {
 
               <Grid container spacing={2} sx={{ mb: 3 }}>
                 <Grid item xs={12} md={4}>
-                  {renderStatCard('Total anual', formatMoney(totalProvincialAnual), <PaidIcon />, '#1e3a8a')}
+                  {renderStatCard('Total anual', formatMoney(totalProvincialAnual), <PaidIcon />, colores[0])}
                 </Grid>
                 <Grid item xs={12} md={4}>
-                  {renderStatCard('Provincias consideradas', tablaProvincial.length, <LocationCityIcon />, '#2e7d32')}
+                  {renderStatCard('Provincias consideradas', tablaProvincial.length, <LocationCityIcon />, colores[2])}
                 </Grid>
                 <Grid item xs={12} md={4}>
-                  {renderStatCard('Facturas consideradas', facturasProvincialesFiltradas.length, <ReceiptLongIcon />, '#ed6c02')}
+                  {renderStatCard('Facturas consideradas', facturasProvincialesFiltradas.length, <ReceiptLongIcon />, colores[3])}
                 </Grid>
               </Grid>
 
@@ -1292,11 +1309,11 @@ const datosGraficoServiciosVisual = useMemo(() => {
                   p: 3,
                   mb: 3,
                   borderRadius: 4,
-                  border: '1px solid #edf2f7',
+                  border: '1px solid var(--sicoba-borde-suave)',
                   boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                 }}
               >
-                <Typography sx={{ fontWeight: 'bold', color: '#1e3a8a', mb: 2 }}>
+                <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)', mb: 2 }}>
                   Gastos provinciales {anioProvincial ? `año ${anioProvincial}` : ''}
                 </Typography>
 
@@ -1309,13 +1326,13 @@ const datosGraficoServiciosVisual = useMemo(() => {
     data={datosGraficoProvincial}
     margin={{ top: 20, right: 40, left: 70, bottom: 20 }}
   >
-    <CartesianGrid strokeDasharray="3 3" />
-    <XAxis dataKey="mes" />
-    <YAxis
+    <CartesianGrid stroke={palette.divider} strokeDasharray="3 3" />
+    <XAxis stroke={palette.text.secondary} dataKey="mes" />
+    <YAxis stroke={palette.text.secondary}
       width={120}
       tickFormatter={(value) => formatMoney(value)}
     />
-    <Tooltip formatter={(value) => formatMoney(value)} />
+    <Tooltip {...tooltipProps} formatter={(value) => formatMoney(value)} />
     <Legend />
 
     {tablaProvincial.map((provincia, index) => (
@@ -1323,7 +1340,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
         key={provincia.nombre}
         type="monotone"
         dataKey={provincia.nombre}
-        stroke={COLORES[index % COLORES.length]}
+        stroke={colores[index % colores.length]}
         strokeWidth={2}
         dot={{ r: 3 }}
         activeDot={{ r: 5 }}
@@ -1339,7 +1356,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                 component={Paper}
                 sx={{
                   borderRadius: 4,
-                  border: '1px solid #edf2f7',
+                  border: '1px solid var(--sicoba-borde-suave)',
                   boxShadow: '0px 8px 24px rgba(0,0,0,0.04)',
                 }}
               >
@@ -1377,7 +1394,7 @@ const datosGraficoServiciosVisual = useMemo(() => {
                             </TableCell>
                           </TableRow>
                         ))}
-                        <TableRow sx={{ bgcolor: '#f8fafc' }}>
+                        <TableRow sx={{ bgcolor: 'var(--sicoba-panel)' }}>
                           <TableCell colSpan={14} align="right" sx={{ fontWeight: 'bold' }}>
                             Total
                           </TableCell>
@@ -1398,9 +1415,9 @@ const datosGraficoServiciosVisual = useMemo(() => {
     {sectionHeader('Informe Anual')}
 
     {/* Filtro de Año */}
-    <Paper sx={{ p: 3, borderRadius: 4, border: '1px solid #edf2f7', boxShadow: '0px 8px 24px rgba(0,0,0,0.04)' }}>
+    <Paper sx={{ p: 3, borderRadius: 4, border: '1px solid var(--sicoba-borde-suave)', boxShadow: '0px 8px 24px rgba(0,0,0,0.04)' }}>
       <FormControl fullWidth>
-        <InputLabel shrink sx={{ backgroundColor: 'white', px: 1 }}>Año del Informe</InputLabel>
+        <InputLabel shrink sx={{ backgroundColor: 'background.paper', px: 1 }}>Año del Informe</InputLabel>
         <Select
           value={anioInforme}
           label="Año del Informe"
@@ -1419,16 +1436,16 @@ const datosGraficoServiciosVisual = useMemo(() => {
     {/* Tarjetas de Resumen Superior */}
     <Grid container spacing={3}>
       <Grid item xs={12} sm={6} md={3}>
-        {renderStatCard('Facturas', resumenAnual.totalFacturas, <ReceiptLongIcon />, '#1e3a8a')}
+        {renderStatCard('Facturas', resumenAnual.totalFacturas, <ReceiptLongIcon />, colores[0])}
       </Grid>
       <Grid item xs={12} sm={6} md={3}>
-        {renderStatCard('Monto total', formatMoney(resumenAnual.montoTotal), <PaidIcon />, '#2b5fc7')}
+        {renderStatCard('Monto total', formatMoney(resumenAnual.montoTotal), <PaidIcon />, colores[1])}
       </Grid>
       <Grid item xs={12} sm={6} md={3}>
-        {renderStatCard('Monto pagado', formatMoney(resumenAnual.montoPagado), <PaidIcon />, '#2e7d32')}
+        {renderStatCard('Monto pagado', formatMoney(resumenAnual.montoPagado), <PaidIcon />, colores[2])}
       </Grid>
       <Grid item xs={12} sm={6} md={3}>
-        {renderStatCard('Pendiente', formatMoney(resumenAnual.pendiente), <AssessmentIcon />, '#d32f2f')}
+        {renderStatCard('Pendiente', formatMoney(resumenAnual.pendiente), <AssessmentIcon />, colores[6])}
       </Grid>
     </Grid>
 
@@ -1436,8 +1453,8 @@ const datosGraficoServiciosVisual = useMemo(() => {
 {/* SECCIÓN DE GRÁFICOS */}
 <Grid container spacing={4}>
   <Grid item xs={12} lg={6}>
-    <Paper sx={{ p: 4, borderRadius: 4, border: '1px solid #edf2f7', height: '100%', minHeight: 500 }}>
-      <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1e3a8a', mb: 0.5 }}>
+    <Paper sx={{ p: 4, borderRadius: 4, border: '1px solid var(--sicoba-borde-suave)', height: '100%', minHeight: 500 }}>
+      <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)', mb: 0.5 }}>
         Distribución por servicio
       </Typography>
 
@@ -1455,24 +1472,24 @@ Distribución real del gasto anual. Las barras representan montos reales y las e
               layout="vertical"
               margin={{ top: 10, right: 185, left: 90, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-              <XAxis type="number" hide domain={[0, 'dataMax']} />
-              <YAxis
+              <CartesianGrid stroke={palette.divider} strokeDasharray="3 3" horizontal={true} vertical={false} />
+              <XAxis stroke={palette.text.secondary} type="number" hide domain={[0, 'dataMax']} />
+              <YAxis stroke={palette.text.secondary}
                 dataKey="nombre"
                 type="category"
                 width={120}
                 tick={{ fontSize: 12, fontWeight: 'bold' }}
               />
-              <Tooltip
+              <Tooltip {...tooltipProps}
                 formatter={(value, name, props) => [
                   formatMoney(props.payload.total),
                   `Monto anual (${props.payload.porcentaje.toLocaleString('es-CL', { maximumFractionDigits: 1 })}%)`
                 ]}
-                cursor={{ fill: '#f1f5f9' }}
+                cursor={{ fill: palette.action.hover }}
               />
               <Bar
   dataKey="total"
-  fill="#1e3a8a"
+  fill={colores[0]}
   radius={[0, 8, 8, 0]}
   barSize={35}
   minPointSize={3}
@@ -1480,7 +1497,7 @@ Distribución real del gasto anual. Las barras representan montos reales y las e
                 <LabelList
                   dataKey="etiqueta"
                   position="right"
-                  style={{ fill: '#334155', fontSize: 12, fontWeight: 700 }}
+                  style={{ fill: palette.text.primary, fontSize: 12, fontWeight: 700 }}
                 />
               </Bar>
             </BarChart>
@@ -1491,8 +1508,8 @@ Distribución real del gasto anual. Las barras representan montos reales y las e
   </Grid>
 
   <Grid item xs={12} lg={6}>
-    <Paper sx={{ p: 4, borderRadius: 4, border: '1px solid #edf2f7', height: '100%', minHeight: 500 }}>
-      <Typography variant="h6" sx={{ fontWeight: 'bold', color: '#1e3a8a', mb: 0.5 }}>
+    <Paper sx={{ p: 4, borderRadius: 4, border: '1px solid var(--sicoba-borde-suave)', height: '100%', minHeight: 500 }}>
+      <Typography variant="h6" sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)', mb: 0.5 }}>
         Top empresas
       </Typography>
 
@@ -1509,21 +1526,21 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
               layout="vertical"
               margin={{ top: 10, right: 185, left: 90, bottom: 20 }}
             >
-              <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} />
-              <XAxis type="number" hide domain={[0, 'dataMax']} />
-              <YAxis
+              <CartesianGrid stroke={palette.divider} strokeDasharray="3 3" horizontal={true} vertical={false} />
+              <XAxis stroke={palette.text.secondary} type="number" hide domain={[0, 'dataMax']} />
+              <YAxis stroke={palette.text.secondary}
                 dataKey="nombre"
                 type="category"
                 width={120}
                 interval={0}
                 tick={{ fontSize: 11, fontWeight: 'bold' }}
               />
-              <Tooltip
+              <Tooltip {...tooltipProps}
                 formatter={(value, name, props) => [
                   formatMoney(props.payload.total),
                   `Monto anual (${props.payload.porcentaje.toLocaleString('es-CL', { maximumFractionDigits: 1 })}%)`
                 ]}
-                cursor={{ fill: '#f1f5f9' }}
+                cursor={{ fill: palette.action.hover }}
               />
               <Bar
   dataKey="total"
@@ -1535,7 +1552,7 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
                 <LabelList
                   dataKey="etiqueta"
                   position="right"
-                  style={{ fill: '#334155', fontSize: 12, fontWeight: 700 }}
+                  style={{ fill: palette.text.primary, fontSize: 12, fontWeight: 700 }}
                 />
               </Bar>
             </BarChart>
@@ -1550,13 +1567,13 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
     <Grid container spacing={4}>
       {/* Tabla Empresa */}
       <Grid item xs={12} md={6}>
-        <Paper sx={{ borderRadius: 4, overflow: 'hidden', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+        <Paper sx={{ borderRadius: 4, overflow: 'hidden', border: '1px solid var(--sicoba-borde-suave)', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
           <Box sx={{ bgcolor: '#1e3a8a', p: 2 }}>
             <Typography sx={{ color: 'white', fontWeight: 'bold' }}>Totales por Empresa</Typography>
           </Box>
           <TableContainer>
             <Table>
-              <TableHead sx={{ bgcolor: '#f8fafc' }}>
+              <TableHead sx={{ bgcolor: 'var(--sicoba-panel)' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold' }}>Nombre</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 'bold' }}>Monto Anual</TableCell>
@@ -1567,7 +1584,7 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
                   <TableRow key={idx} hover>
                     <TableCell>{item.nombre}</TableCell>
                     <TableCell align="right">
-                      <Typography sx={{ fontWeight: 'bold', color: '#1e3a8a' }}>{formatMoney(item.total)}</Typography>
+                      <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-titulo)' }}>{formatMoney(item.total)}</Typography>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1579,13 +1596,13 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
 
       {/* Tabla Provincia */}
       <Grid item xs={12} md={6}>
-        <Paper sx={{ borderRadius: 4, overflow: 'hidden', border: '1px solid #e2e8f0', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+        <Paper sx={{ borderRadius: 4, overflow: 'hidden', border: '1px solid var(--sicoba-borde-suave)', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
           <Box sx={{ bgcolor: '#2e7d32', p: 2 }}>
             <Typography sx={{ color: 'white', fontWeight: 'bold' }}>Totales por Provincia</Typography>
           </Box>
           <TableContainer>
             <Table>
-              <TableHead sx={{ bgcolor: '#f8fafc' }}>
+              <TableHead sx={{ bgcolor: 'var(--sicoba-panel)' }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 'bold' }}>Provincia</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 'bold' }}>Monto Anual</TableCell>
@@ -1596,7 +1613,7 @@ Ranking real por monto anual. Las empresas menores pueden verse pequeñas porque
                   <TableRow key={idx} hover>
                     <TableCell>{item.nombre}</TableCell>
                     <TableCell align="right">
-                      <Typography sx={{ fontWeight: 'bold', color: '#2e7d32' }}>{formatMoney(item.total)}</Typography>
+                      <Typography sx={{ fontWeight: 'bold', color: 'var(--sicoba-exito)' }}>{formatMoney(item.total)}</Typography>
                     </TableCell>
                   </TableRow>
                 ))}

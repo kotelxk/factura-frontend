@@ -186,7 +186,7 @@ useEffect(() => {
   return (
     <Container maxWidth="sm" sx={{ mt: 8, mb: 4 }}>
       <Paper elevation={4} sx={{ p: 4, borderRadius: 3, borderTop: '8px solid #1e3a8a' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 1, color: '#1e3a8a' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 1, color: 'var(--sicoba-titulo)' }}>
           <PersonAddIcon fontSize="large" />
           <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
             Registrar Nuevo Usuario
@@ -264,7 +264,7 @@ useEffect(() => {
               disabled={loading}
               sx={{
                 py: 1.5,
-                backgroundColor: '#1e3a8a',
+                color: '#fff', backgroundColor: '#1e3a8a',
                 '&:hover': { backgroundColor: '#152b66' },
                 fontWeight: 'bold',
                 fontSize: '1rem'

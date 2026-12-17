@@ -17,7 +17,7 @@ const Bienvenida = ({ nombre }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f2f5f9', // fondo suave similar al login
+        backgroundColor: 'var(--sicoba-fondo)', // fondo suave similar al login
       }}
     >
       {/* Animación de aparición */}
@@ -33,20 +33,20 @@ const Bienvenida = ({ nombre }) => {
             p: 4,
             borderRadius: 4,
             textAlign: 'center',
-            backgroundColor: '#ffffff',
+            backgroundColor: 'background.paper',
             boxShadow: '0px 4px 20px rgba(0,0,0,0.1)',
           }}
         >
           {/* Ícono de bienvenida */}
           <Box sx={{ mb: 3 }}>
-            <FaRegSmile size={48} color="#1e3a8a" />
+            <FaRegSmile size={48} color="var(--sicoba-titulo)" />
           </Box>
 
           {/* Título con el nombre del usuario */}
           <Typography
             variant="h4"
             sx={{
-              color: '#1e3a8a',
+              color: 'var(--sicoba-titulo)',
               fontWeight: 'bold',
               mb: 2,
             }}
@@ -55,7 +55,7 @@ const Bienvenida = ({ nombre }) => {
           </Typography>
 
           {/* Mensaje de información */}
-          <Typography variant="body1" sx={{ color: '#555' }}>
+          <Typography variant="body1" sx={{ color: 'text.secondary' }}>
             Has iniciado sesión correctamente en el sistema. Aquí podrás gestionar las cuentas y pagos
             relacionados con los proyectos a tu cargo.
           </Typography>

@@ -359,7 +359,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
               <Box>
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 3 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 3 }}
                 >
                   Pendientes de enviar a Pago
                 </Typography>
@@ -407,7 +407,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                     No se encontraron cuentas con firma pendiente de pago.
                   </Alert>
                 ) : (
-                  <TableContainer sx={{ maxHeight: '65vh', borderRadius: 2, border: '1px solid #e0e0e0' }}>
+                  <TableContainer sx={{ maxHeight: '65vh', borderRadius: 2, border: '1px solid var(--sicoba-borde)' }}>
                     <Table size="small" stickyHeader>
                       <TableHead>
                         <TableRow>
@@ -450,7 +450,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                                 size="small"
                                 startIcon={<FaMoneyCheckAlt />}
                                 onClick={() => handleAbrirFormulario(c)}
-                                sx={{ bgcolor: '#2e7d32', textTransform: 'none', whiteSpace: 'nowrap' }}
+                                sx={{ color: '#fff', bgcolor: '#2e7d32', textTransform: 'none', whiteSpace: 'nowrap' }}
                               >
                                 Envío a Pago
                               </Button>
@@ -470,7 +470,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
 
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 4 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 4 }}
                 >
                   Registrar Envío de Pago
                 </Typography>
@@ -539,7 +539,7 @@ if (obtenerVersionCacheEmpresas() !== versionComprobada) {
                         variant="contained"
                         fullWidth
                         disabled={subiendoPdf}
-                        sx={{ py: 1.5, fontWeight: 'bold', bgcolor: '#1e3a8a', borderRadius: 2 }}
+                        sx={{ py: 1.5, fontWeight: 'bold', color: '#fff', bgcolor: '#1e3a8a', borderRadius: 2 }}
                       >
                         {subiendoPdf ? <CircularProgress size={24} color="inherit" /> : 'Confirmar y Guardar Pago'}
                       </Button>

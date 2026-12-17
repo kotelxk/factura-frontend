@@ -1,3 +1,4 @@
+import { SelectorTema } from '../Tema';
 import React, { useState } from 'react';
 import {
   Container,
@@ -118,7 +119,7 @@ const Login = ({ onLogin }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f2f5f9',
+        backgroundColor: 'var(--sicoba-fondo)',
       }}
     >
       <motion.div
@@ -130,12 +131,14 @@ const Login = ({ onLogin }) => {
         <Card
           elevation={8}
           sx={{
+            position: 'relative',
             p: 4,
             borderRadius: 4,
             boxShadow: '0px 4px 20px rgba(0,0,0,0.1)',
-            backgroundColor: '#ffffff',
+            backgroundColor: 'background.paper',
           }}
         >
+          <SelectorTema sx={{ position: 'absolute', top: 8, right: 8 }} />
           <Box sx={{ textAlign: 'center', mb: 4 }}>
             <img
               src={logo}
@@ -148,7 +151,7 @@ const Login = ({ onLogin }) => {
             variant="h5"
             sx={{
               textAlign: 'center',
-              color: '#1e3a8a',
+              color: 'var(--sicoba-titulo)',
               fontWeight: 'bold',
               mb: 4,
               letterSpacing: '0.5px',
@@ -175,10 +178,10 @@ const Login = ({ onLogin }) => {
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 4,
-                    backgroundColor: '#f7f7f7',
+                    backgroundColor: 'var(--sicoba-campo)',
                     boxShadow: '0px 2px 6px rgba(0,0,0,0.05)',
                   },
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e0e0e0' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--sicoba-borde)' },
                 }}
               />
 
@@ -199,10 +202,10 @@ const Login = ({ onLogin }) => {
                 sx={{
                   '& .MuiOutlinedInput-root': {
                     borderRadius: 4,
-                    backgroundColor: '#f7f7f7',
+                    backgroundColor: 'var(--sicoba-campo)',
                     boxShadow: '0px 2px 6px rgba(0,0,0,0.05)',
                   },
-                  '& .MuiOutlinedInput-notchedOutline': { borderColor: '#e0e0e0' },
+                  '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--sicoba-borde)' },
                 }}
               />
 
@@ -216,9 +219,9 @@ const Login = ({ onLogin }) => {
                   textTransform: 'none',
                   padding: '12px 0',
                   fontSize: '16px',
-                  background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
+                  color: '#fff', background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
                   '&:hover': {
-                    background: 'linear-gradient(45deg, #1a558f 30%, #2a4f99 90%)',
+                    color: '#fff', background: 'linear-gradient(45deg, #1a558f 30%, #2a4f99 90%)',
                   },
                 }}
               >

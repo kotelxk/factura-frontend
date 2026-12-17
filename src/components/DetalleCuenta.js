@@ -70,10 +70,10 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
       fechaFirma.toString().trim().toLowerCase() !== 'null';
 
     if (tieneFechaFirma) {
-      return <span style={{ color: '#1e3a8a', fontWeight: 'bold' }}>FIRMADO</span>;
+      return <span style={{ color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}>FIRMADO</span>;
     }
 
-    return <span style={{ color: '#d32f2f', fontWeight: 'bold' }}>NO FIRMADO</span>;
+    return <span style={{ color: 'var(--sicoba-error)', fontWeight: 'bold' }}>NO FIRMADO</span>;
   };
 
   const handleAbrirPdf = () => {
@@ -183,13 +183,13 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
       <Paper elevation={4} sx={{ p: 4, borderRadius: 4 }}>
-        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold', color: '#1e3a8a' }}>
+        <Typography variant="h5" sx={{ mb: 3, fontWeight: 'bold', color: 'var(--sicoba-titulo)' }}>
           Detalle de la Cuenta
         </Typography>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Ingreso
             </Typography>
             <Grid container spacing={2}>
@@ -216,8 +216,8 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
             </Grid>
           </Box>
 
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Firma
             </Typography>
             <Grid container spacing={2}>
@@ -231,8 +231,8 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
             </Grid>
           </Box>
 
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Envío de Pago
             </Typography>
             <Grid container spacing={2}>
@@ -242,8 +242,8 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
             </Grid>
           </Box>
 
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Pago
             </Typography>
             <Grid container spacing={2}>
@@ -254,8 +254,8 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
             </Grid>
           </Box>
 
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Cliente
             </Typography>
             <Grid container spacing={2}>
@@ -264,8 +264,8 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
             </Grid>
           </Box>
 
-          <Box sx={{ border: '1px solid #e0e0e0', borderRadius: 2, p: 2, backgroundColor: '#f8f9fc' }}>
-            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: '#1e3a8a', textTransform: 'uppercase', fontSize: '0.9rem' }}>
+          <Box sx={{ border: '1px solid var(--sicoba-borde)', borderRadius: 2, p: 2, backgroundColor: 'var(--sicoba-panel)' }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 2, color: 'var(--sicoba-titulo)', textTransform: 'uppercase', fontSize: '0.9rem' }}>
               Datos de Empresa
             </Typography>
             <Grid container spacing={2}>
@@ -287,7 +287,7 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
           <Button
             variant="contained"
             onClick={() => navigate(-1)}
-            sx={{ textTransform: 'none', bgcolor: '#1e3a8a' }}
+            sx={{ textTransform: 'none', color: '#fff', bgcolor: '#1e3a8a' }}
           >
             Volver
           </Button>

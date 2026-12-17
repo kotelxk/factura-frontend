@@ -376,7 +376,7 @@ if (
               <Box>
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 4 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 4 }}
                 >
                   Registro de cuenta
                 </Typography>
@@ -409,7 +409,7 @@ if (
                   disabled={!seleccionPrevia}
                   sx={{
                     py: 1.5,
-                    background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
+                    color: '#fff', background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
                     fontWeight: 'bold'
                   }}
                 >
@@ -425,7 +425,7 @@ if (
 
                   <Typography
                     variant="h6"
-                    sx={{ flexGrow: 1, textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold' }}
+                    sx={{ flexGrow: 1, textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}
                   >
                     Datos de la Boleta
                   </Typography>
@@ -527,7 +527,7 @@ if (
                         type="submit"
                         variant="contained"
                         fullWidth
-                        sx={{ py: 1.5, fontWeight: 'bold', background: '#1e3a8a' }}
+                        sx={{ py: 1.5, fontWeight: 'bold', color: '#fff', background: '#1e3a8a' }}
                       >
                         Guardar Cuenta
                       </Button>

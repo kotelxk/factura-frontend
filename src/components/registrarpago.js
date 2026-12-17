@@ -339,7 +339,7 @@ useEffect(() => {
               <Box>
                 <Typography
                   variant="h5"
-                  sx={{ textAlign: 'center', color: '#1e3a8a', fontWeight: 'bold', mb: 1 }}
+                  sx={{ textAlign: 'center', color: 'var(--sicoba-titulo)', fontWeight: 'bold', mb: 1 }}
                 >
                   Pendientes de Registro Pago
                 </Typography>
@@ -383,7 +383,7 @@ useEffect(() => {
                     InputProps={{
                       startAdornment: (
                         <InputAdornment position="start">
-                          <FaFileAlt color="#1e3a8a" />
+                          <FaFileAlt color="var(--sicoba-titulo)" />
                         </InputAdornment>
                       )
                     }}
@@ -395,7 +395,7 @@ useEffect(() => {
                     No hay cuentas pendientes de registro de pago.
                   </Alert>
                 ) : (
-                  <TableContainer sx={{ maxHeight: '60vh', borderRadius: 2, border: '1px solid #e0e0e0' }}>
+                  <TableContainer sx={{ maxHeight: '60vh', borderRadius: 2, border: '1px solid var(--sicoba-borde)' }}>
                     <Table size="small" stickyHeader>
                       <TableHead>
                         <TableRow>
@@ -419,7 +419,7 @@ useEffect(() => {
                             <TableCell sx={{ fontWeight: 'bold' }}>{c['Número de documento']}</TableCell>
                             <TableCell>{c['Fecha de envío de firma']}</TableCell>
                             <TableCell>{c['Fecha de envío de pago']}</TableCell>
-                            <TableCell sx={{ fontWeight: 'bold', color: '#2e7d32' }}>
+                            <TableCell sx={{ fontWeight: 'bold', color: 'var(--sicoba-exito)' }}>
   {formatMoney(c['Monto total'])}
 </TableCell>
                             <TableCell>{c['Ubicación']}</TableCell>
@@ -454,7 +454,7 @@ useEffect(() => {
                                 size="small"
                                 startIcon={<FaSearchDollar />}
                                 onClick={() => handleAbrirRegistro(c)}
-                                sx={{ bgcolor: '#1e3a8a', textTransform: 'none' }}
+                                sx={{ color: '#fff', bgcolor: '#1e3a8a', textTransform: 'none' }}
                               >
                                 Registrar
                               </Button>
@@ -473,10 +473,10 @@ useEffect(() => {
                 </Button>
 
                 <Box sx={{ textAlign: 'center', mb: 4 }}>
-                  <Typography variant="h5" sx={{ color: '#1e3a8a', fontWeight: 'bold' }}>
+                  <Typography variant="h5" sx={{ color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}>
                     Confirmación Registro Pago
                   </Typography>
-                  <Typography variant="subtitle2" sx={{ color: '#d32f2f', mt: 1, fontWeight: 'bold' }}>
+                  <Typography variant="subtitle2" sx={{ color: 'var(--sicoba-error)', mt: 1, fontWeight: 'bold' }}>
                     ** DEBEN DE ESTAR PREVIAMENTE INGRESADO EN EL SISTEMA SICOF **
                   </Typography>
                 </Box>
@@ -563,7 +563,7 @@ useEffect(() => {
                         type="submit"
                         variant="contained"
                         fullWidth
-                        sx={{ py: 2, bgcolor: '#2e7d32', fontWeight: 'bold' }}
+                        sx={{ py: 2, color: '#fff', bgcolor: '#2e7d32', fontWeight: 'bold' }}
                         startIcon={<FaCheckDouble />}
                       >
                         CONFIRMAR REGISTRO PAGO

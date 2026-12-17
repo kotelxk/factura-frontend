@@ -135,7 +135,7 @@ const CambiarContraseña = ({ usuario }) => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: '#f2f5f9',
+        backgroundColor: 'var(--sicoba-fondo)',
       }}
     >
       <Card
@@ -144,7 +144,7 @@ const CambiarContraseña = ({ usuario }) => {
           p: 4,
           borderRadius: 4,
           boxShadow: '0px 4px 20px rgba(0,0,0,0.1)',
-          backgroundColor: '#ffffff',
+          backgroundColor: 'background.paper',
           width: '100%',
         }}
       >
@@ -152,7 +152,7 @@ const CambiarContraseña = ({ usuario }) => {
           variant="h5"
           sx={{
             textAlign: 'center',
-            color: '#1e3a8a',
+            color: 'var(--sicoba-titulo)',
             fontWeight: 'bold',
             mb: 1
           }}
@@ -164,7 +164,7 @@ const CambiarContraseña = ({ usuario }) => {
           variant="body2"
           sx={{
             textAlign: 'center',
-            color: '#666',
+            color: 'text.secondary',
             mb: 4
           }}
         >
@@ -210,9 +210,9 @@ const CambiarContraseña = ({ usuario }) => {
                 textTransform: 'none',
                 padding: '12px 0',
                 fontSize: '16px',
-                background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
+                color: '#fff', background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
                 '&:hover': {
-                  background: 'linear-gradient(45deg, #1a558f 30%, #2a4f99 90%)',
+                  color: '#fff', background: 'linear-gradient(45deg, #1a558f 30%, #2a4f99 90%)',
                 },
               }}
             >

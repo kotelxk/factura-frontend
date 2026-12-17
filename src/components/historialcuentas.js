@@ -304,14 +304,14 @@ const handleEliminar = async (cuenta) => {
             {paso === 1 ? (
               <Box maxWidth="sm" sx={{ mx: 'auto', mt: 2 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
-                  <FaClipboardList size={32} color="#1e3a8a" />
+                  <FaClipboardList size={32} color="var(--sicoba-titulo)" />
                 </Box>
 
                 <Typography
                   variant="h5"
                   sx={{
                     textAlign: 'center',
-                    color: '#1e3a8a',
+                    color: 'var(--sicoba-titulo)',
                     fontWeight: 'bold',
                     mb: 4
                   }}
@@ -351,7 +351,7 @@ const handleEliminar = async (cuenta) => {
                   disabled={!seleccionPrevia}
                   sx={{
                     py: 1.5,
-                    background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
+                    color: '#fff', background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
                     fontWeight: 'bold'
                   }}
                 >
@@ -364,7 +364,7 @@ const handleEliminar = async (cuenta) => {
                   <Button
                     onClick={() => setPaso(1)}
                     startIcon={<FaArrowLeft />}
-                    sx={{ color: '#1e3a8a' }}
+                    sx={{ color: 'var(--sicoba-titulo)' }}
                   >
                     Cambiar Empresa
                   </Button>
@@ -374,7 +374,7 @@ const handleEliminar = async (cuenta) => {
                     sx={{
                       flexGrow: 1,
                       textAlign: { xs: 'left', sm: 'center' },
-                      color: '#1e3a8a',
+                      color: 'var(--sicoba-titulo)',
                       fontWeight: 'bold'
                     }}
                   >
@@ -416,7 +416,7 @@ const handleEliminar = async (cuenta) => {
                         {filteredCuentas.map((cuenta, index) => (
                           <TableRow
                             key={index}
-                            sx={{ '&:nth-of-type(odd)': { backgroundColor: '#f7f7f7' } }}
+                            sx={{ '&:nth-of-type(odd)': { backgroundColor: 'var(--sicoba-fila)' } }}
                           >
                             <TableCell>{cuenta['Número de documento'] || 'No disponible'}</TableCell>
                             <TableCell>{formatMoney(cuenta['Monto total']) || 'No disponible'}</TableCell>

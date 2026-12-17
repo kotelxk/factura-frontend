@@ -185,7 +185,7 @@ invalidarCacheClientes();
 
   return (
     <Container sx={{ mt: 4, mb: 4 }}>
-      <Typography variant="h4" sx={{ mb: 4, color: '#1e3a8a', fontWeight: 'bold' }}>
+      <Typography variant="h4" sx={{ mb: 4, color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}>
         Configuración de Clientes
       </Typography>
 
@@ -246,7 +246,7 @@ invalidarCacheClientes();
               {editedClientes.map((cliente, index) => {
                 const empresaActual = cliente[getRealKey(cliente, 'Empresa')];
                 return (
-                  <TableRow key={index} sx={{ '&:nth-of-type(odd)': { backgroundColor: '#f9f9f9' } }}>
+                  <TableRow key={index} sx={{ '&:nth-of-type(odd)': { backgroundColor: 'var(--sicoba-fila)' } }}>
                     <TableCell sx={{ minWidth: '130px' }}>
                       <Select
                         value={empresaActual}

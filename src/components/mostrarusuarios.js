@@ -243,7 +243,7 @@ const fetchData = async () => {
 
   return (
     <Container sx={{ mt: 4, mb: 4 }}>
-      <Typography variant="h4" sx={{ mb: 4, color: '#1e3a8a', fontWeight: 'bold' }}>
+      <Typography variant="h4" sx={{ mb: 4, color: 'var(--sicoba-titulo)', fontWeight: 'bold' }}>
         Usuarios Registrados
       </Typography>
 
@@ -286,7 +286,7 @@ const fetchData = async () => {
                   return (
                     <TableRow
                       key={index}
-                      sx={{ '&:nth-of-type(odd)': { backgroundColor: '#f9f9f9' } }}
+                      sx={{ '&:nth-of-type(odd)': { backgroundColor: 'var(--sicoba-fila)' } }}
                     >
                       <TableCell>
                         <TextField
@@ -343,7 +343,7 @@ const fetchData = async () => {
                             size="small"
                             startIcon={<SaveIcon />}
                             onClick={() => handleSaveRow(index)}
-                            sx={{ textTransform: 'none', backgroundColor: '#2e7d32' }}
+                            sx={{ textTransform: 'none', color: '#fff', backgroundColor: '#2e7d32' }}
                           >
                             Guardar
                           </Button>

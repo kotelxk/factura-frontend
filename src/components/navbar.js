@@ -1,3 +1,4 @@
+import { SelectorTema } from '../Tema';
 import React, { useState } from 'react';
 import {
   AppBar,
@@ -93,7 +94,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
       <AppBar
         position="sticky"
         sx={{
-          background: 'linear-gradient(45deg, #1e3a8a 30%, #2b5fc7 90%)',
+          background: 'var(--sicoba-barra)',
           boxShadow: '0px 4px 10px rgba(0, 0, 0, 0.1)',
         }}
       >
@@ -104,6 +105,8 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
               alignItems: 'center',
               width: '100%',
               py: 1.2,
+              flexWrap: 'wrap',
+              rowGap: 1,
             }}
           >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -120,7 +123,8 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
             <Stack
               direction="row"
               spacing={1}
-              sx={{ display: 'flex', alignItems: 'center', ml: 4 }}
+              useFlexGap
+              sx={{ alignItems: 'center', flexWrap: 'wrap', ml: { xs: 0, lg: 4 } }}
             >
               <Link to="/bienvenida" style={{ textDecoration: 'none' }}>
                 <Button startIcon={<HomeIcon />} sx={navButtonStyle}>
@@ -221,6 +225,7 @@ const Navbar = ({ onLogout, usuario, rol, provinciaAsignada }) => {
             </Stack>
 
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, ml: 'auto' }}>
+              <SelectorTema sx={{ color: 'white' }} />
               <PersonIcon fontSize="small" sx={{ color: '#fff' }} />
 
               <Typography variant="body2" sx={{ color: '#fff', fontWeight: 500 }}>
