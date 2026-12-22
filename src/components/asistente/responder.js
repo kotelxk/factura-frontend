@@ -20,32 +20,44 @@ export function responder(pregunta, disponibles, anterior) {
   if (numero) {
     const f = disponibles.flatMap(d => d.facturas).find(x => x.documento === numero[1]);
     if (!f) return { texto: 'No encontré ese documento en los datos de prueba disponibles.' };
-    return { texto: 'Factura ' + f.documento + ' · ' + f.empresa, provincia: f.provincia,
+    return { texto: 'Factura ' + f.documento + ' · ' + f.empresa,
       filas: [['Provincia', f.provincia], ['Cliente', f.cliente], ['Recepción', f.fechaRecepcion],
         ['Total', clp(f.total)], ['Registrada por', f.registro || 'Sin dato']] };
   }
-  const provincia = disponibles.find(d => normalizar(d.provincia) === anterior) || disponibles[0];
-  if (!provincia) return { texto: 'No hay datos de prueba para tu provincia.' };
+  if (!disponibles.length) return { texto: 'No hay datos de prueba para tu provincia.' };
   const opciones = disponibles.map(d => normalizar(d.provincia));
   const fin = texto.replace(/[?.!]+$/, '').replace(/^¿/, '').replace(/^y /, '');
   const nombre = opciones.find(n => fin.endsWith(' ' + n) || fin === n);
-  const d = nombre ? disponibles[opciones.indexOf(nombre)] : provincia;
+  const elegida = nombre || anterior;
+  const grupos = elegida ? disponibles.filter(item => normalizar(item.provincia) === elegida) : disponibles;
+  if (!grupos.length) return ayuda;
+  const todas = grupos.length > 1;
+  const etiqueta = fila => todas ? ' · ' + fila.provincia : '';
+  const d = {
+    provincia: todas ? 'todas las provincias' : grupos[0].provincia,
+    facturas: grupos.flatMap(g => g.facturas),
+    clientes: grupos.flatMap(g => g.clientes),
+    empresas: grupos.flatMap(g => g.empresas),
+    noviembre: grupos.flatMap(g => g.noviembre)
+  };
   const consulta = nombre ? fin.slice(0, -nombre.length).replace(/ (en|de|para|tiene|hay en) $/, '').trim() : fin;
-  const salida = { provincia: d.provincia };
-  const { cantidad, total, pagado, pendiente } = d.montos;
+  const salida = todas ? {} : { provincia: d.provincia };
+  const sumar = campo => grupos.reduce((s, g) => s + g.montos[campo], 0);
+  const cantidad = d.facturas.length;
+  const total = sumar('total'), pagado = sumar('pagado'), pendiente = sumar('pendiente');
   if (/^(cuantas (facturas|cuentas)( hay)?|facturas|cuentas|cuantas (facturas|cuentas) hay registradas|)$/.test(consulta) && (consulta || nombre))
-    return { ...salida, texto: d.provincia + ' tiene ' + cantidad + (cantidad === 1 ? ' factura registrada.' : ' facturas registradas.'),
-      filas: d.facturas.map(f => ['N.º ' + f.documento + ' · ' + f.empresa, clp(f.total)]) };
+    return { ...salida, texto: (todas ? 'En total hay ' : d.provincia + ' tiene ') + cantidad + (cantidad === 1 ? ' factura registrada.' : ' facturas registradas.'),
+      filas: d.facturas.map(f => ['N.º ' + f.documento + ' · ' + f.empresa + etiqueta(f), clp(f.total)]) };
   if (/^(montos|total|cuanto (suman|dinero representan|se ha pagado|queda por pagar)|ver montos|monto total)$/.test(consulta))
     return { ...salida, texto: 'Montos de ' + d.provincia, filas: [['Total', clp(total)], ['Pagado', clp(pagado)], ['Pendiente', clp(pendiente)]] };
   if (/^(empresas|que empresas hay|ver empresas)$/.test(consulta))
-    return { ...salida, texto: 'Empresas en ' + d.provincia, filas: d.empresas.map(e => [e.empresa, e.servicio]) };
+    return { ...salida, texto: 'Empresas en ' + d.provincia, filas: d.empresas.map(e => [e.empresa + etiqueta(e), e.servicio]) };
   if (/^(clientes|que clientes hay|ver clientes)$/.test(consulta))
-    return { ...salida, texto: 'Clientes en ' + d.provincia, filas: d.clientes.map(c => [c.empresa + ' · ' + c.cliente, c.direccion]) };
+    return { ...salida, texto: 'Clientes en ' + d.provincia, filas: d.clientes.map(c => [c.empresa + ' · ' + c.cliente + etiqueta(c), c.direccion]) };
   if (/^(noviembre 2026|registros de noviembre 2026|registros de noviembre de 2026)$/.test(consulta))
-    return { ...salida, texto: d.provincia + ' · Recepción en noviembre de 2026', filas: d.noviembre.map(e => [e.empresa, e.estado]) };
+    return { ...salida, texto: (todas ? 'Todas las provincias' : d.provincia) + ' · Recepción en noviembre de 2026', filas: d.noviembre.map(e => [e.empresa + etiqueta(e), e.estado]) };
   if (/^(quien las registro|quien registro las facturas|funcionarios)$/.test(consulta))
-    return { ...salida, texto: 'Registro de cuentas en ' + d.provincia, filas: d.facturas.map(f => ['Factura ' + f.documento, f.registro]) };
+    return { ...salida, texto: 'Registro de cuentas en ' + d.provincia, filas: d.facturas.map(f => ['Factura ' + f.documento + etiqueta(f), f.registro]) };
   return ayuda;
 }
 

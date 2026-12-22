@@ -19,3 +19,13 @@ test('no inventa resultados ante consultas no reconocidas', () => {
   expect(responder('Facturas de otra provincia', datos).filas).toBeUndefined();
   expect(responder('Elimina la factura 001', datos).texto).toContain('Solo puedo consultar');
 });
+
+test.each(['ADMIN','REGIONAL'])('%s inicia con todas las provincias', rol => {
+  const grupos = provinciasDemo(rol);
+  expect(responder('¿Cuántas facturas hay?', grupos).texto).toContain('3 facturas');
+  expect(responder('Montos', grupos).filas[0][1]).toBe('$42.500');
+  expect(responder('Empresas', grupos).filas).toContainEqual(['Agua Demo · Valparaíso', 'Agua']);
+  const filtro = grupos.filter(g => g.provincia === 'Quillota');
+  expect(responder('Facturas', filtro).texto).toContain('2 facturas');
+  expect(responder('003', filtro).filas).toBeUndefined();
+});

@@ -12,8 +12,9 @@ export default function Asistente({ rol, provinciaAsignada, abiertoInicial = fal
   const boton = useRef(null);
   const historial = useRef(null);
   const datos = provinciasDemo(rol, provinciaAsignada);
-  const provincia = actual || datos[0]?.provincia;
-  const numero = datos[0]?.facturas[0]?.documento;
+  const puedeFiltrar = rol === 'ADMIN' || rol === 'REGIONAL';
+  const alcance = actual ? datos.filter(d => d.provincia === actual) : datos;
+  const numero = alcance.flatMap(d => d.facturas)[0]?.documento;
 
   useEffect(() => {
     if (abierto) {
@@ -25,8 +26,8 @@ export default function Asistente({ rol, provinciaAsignada, abiertoInicial = fal
   function enviar(valor) {
     const pregunta = valor.trim();
     if (!pregunta) return;
-    const respuesta = responder(pregunta, datos, claveProvincia(provincia));
-    if (respuesta.provincia) seleccionar(respuesta.provincia);
+    const respuesta = responder(pregunta, alcance, claveProvincia(actual));
+    if (puedeFiltrar && respuesta.provincia) seleccionar(respuesta.provincia);
     cambiar(prev => [...prev, { pregunta, respuesta }].slice(-30));
     escribir('');
   }
@@ -40,10 +41,10 @@ export default function Asistente({ rol, provinciaAsignada, abiertoInicial = fal
     requestAnimationFrame(() => boton.current?.focus());
   }
   const sugerencias = [
-    [FiFileText, '¿Cuántas facturas tiene ' + provincia + '?'],
+    [FiFileText, '¿Cuántas facturas hay?'],
     [FiUsers, '¿Quién registró la factura ' + numero + '?'],
-    [FiBriefcase, 'Ver empresas en ' + provincia],
-    [FiCalendar, 'Registros de noviembre 2026 en ' + provincia]
+    [FiBriefcase, 'Ver empresas'],
+    [FiCalendar, 'Registros de noviembre 2026']
   ];
   if (!abierto) return <button type="button" ref={boton} className="sc-abrir" aria-label="Abrir asistente SICOBA" onClick={() => abrir(true)}>
     <FiMessageSquare size={25} />
@@ -58,6 +59,15 @@ export default function Asistente({ rol, provinciaAsignada, abiertoInicial = fal
         <button type="button" aria-label="Nueva conversación" title="Nueva conversación" onClick={limpiar}><FiRotateCcw/></button>
         <button type="button" aria-label="Cerrar asistente" onClick={cerrar}><FiX size={21}/></button>
       </header>
+      {puedeFiltrar && (
+        <label className="sc-filtro">
+          Provincia
+          <select value={actual} onChange={e => seleccionar(e.target.value)}>
+            <option value="">Todas las provincias</option>
+            {datos.map(d => <option key={d.provincia} value={d.provincia}>{d.provincia}</option>)}
+          </select>
+        </label>
+      )}
       <div className="sc-contenido" ref={historial} role="log" aria-label="Conversación">
         {!datos.length ? <p>No hay datos ficticios para tu provincia.</p> : !mensajes.length ? <>
           <h2>¿Qué quieres consultar?</h2>
@@ -76,10 +86,9 @@ export default function Asistente({ rol, provinciaAsignada, abiertoInicial = fal
       </div>
       {datos.length > 0 && <footer>
         <div className="sc-rapidas">
-          {datos.map(d => <button type="button" key={d.provincia} aria-pressed={provincia === d.provincia}
-            onClick={() => enviar('Facturas de ' + d.provincia)}>{d.provincia}</button>)}
+          <button type="button" onClick={() => enviar('Facturas')}>Facturas</button>
           {['Montos','Clientes','Empresas','Funcionarios','Noviembre 2026'].map(t =>
-            <button type="button" key={t} onClick={() => enviar(t + ' en ' + provincia)}>{t}</button>)}
+            <button type="button" key={t} onClick={() => enviar(t)}>{t}</button>)}
         </div>
         <form onSubmit={e => { e.preventDefault(); enviar(borrador); }}>
           <input ref={entrada} aria-label="Escribe tu consulta" placeholder="Escribe tu consulta…" maxLength={300}
