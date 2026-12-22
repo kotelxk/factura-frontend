@@ -1,0 +1,128 @@
+[
+  {
+    "provincia": "Quillota",
+    "montos": {
+      "cantidad": 2,
+      "total": 22500,
+      "pagado": 5000,
+      "pendiente": 17500,
+      "incompletas": 0
+    },
+    "empresas": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Quillota",
+        "servicio": "Agua"
+      },
+      {
+        "empresa": "Luz Demo",
+        "provincia": "Quillota",
+        "servicio": "Electricidad"
+      }
+    ],
+    "clientes": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Quillota",
+        "cliente": "008",
+        "direccion": "Calle ficticia 1"
+      }
+    ],
+    "facturas": [
+      {
+        "documento": "001",
+        "provincia": "Quillota",
+        "empresa": "Agua Demo",
+        "cliente": "008",
+        "fechaRecepcion": "2026-11-02",
+        "mesEmision": "Octubre",
+        "total": 12500,
+        "pagado": 5000,
+        "registro": "demo1",
+        "firma": "",
+        "envioPago": "",
+        "registroPago": "demo2"
+      },
+      {
+        "documento": "002",
+        "provincia": "Quillota",
+        "empresa": "Agua Demo",
+        "cliente": "008",
+        "fechaRecepcion": "2026-11-15",
+        "mesEmision": "Noviembre",
+        "total": 10000,
+        "pagado": 0,
+        "registro": "demo2",
+        "firma": "",
+        "envioPago": "",
+        "registroPago": ""
+      }
+    ],
+    "noviembre": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Quillota",
+        "periodoRecepcion": "2026-11",
+        "cantidad": 2,
+        "estado": "con registros"
+      },
+      {
+        "empresa": "Luz Demo",
+        "provincia": "Quillota",
+        "periodoRecepcion": "2026-11",
+        "cantidad": 0,
+        "estado": "sin registros"
+      }
+    ]
+  },
+  {
+    "provincia": "Valparaíso",
+    "montos": {
+      "cantidad": 1,
+      "total": 20000,
+      "pagado": 20000,
+      "pendiente": 0,
+      "incompletas": 0
+    },
+    "empresas": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Valparaíso",
+        "servicio": "Agua"
+      }
+    ],
+    "clientes": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Valparaíso",
+        "cliente": "008",
+        "direccion": "Calle ficticia 2"
+      }
+    ],
+    "facturas": [
+      {
+        "documento": "003",
+        "provincia": "Valparaíso",
+        "empresa": "Agua Demo",
+        "cliente": "008",
+        "fechaRecepcion": "2027-01-03",
+        "mesEmision": "Diciembre",
+        "total": 20000,
+        "pagado": 20000,
+        "registro": "demo3",
+        "firma": "",
+        "envioPago": "",
+        "registroPago": ""
+      }
+    ],
+    "noviembre": [
+      {
+        "empresa": "Agua Demo",
+        "provincia": "Valparaíso",
+        "periodoRecepcion": "2026-11",
+        "cantidad": 0,
+        "estado": "sin registros"
+      }
+    ]
+  }
+]

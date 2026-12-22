@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
+import Asistente from './components/asistente/Asistente';
 import Navbar from './components/navbar';
 import Login from './components/login';
 import CambiarContraseña from './components/cambiarcontraseña';
@@ -247,6 +248,10 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        {isAuthenticated && process.env.NODE_ENV === 'development' && (
+          <Asistente key={JSON.stringify([usuario, rol, provinciaAsignada])}
+            rol={rol} provinciaAsignada={provinciaAsignada} />
+        )}
       </div>
     </Router>
   );
