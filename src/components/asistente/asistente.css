@@ -59,3 +59,14 @@ button.sc-abrir { width: 56px; height: 56px; border-radius: 50%; background: var
 .sc-filtro { display: flex; align-items: center; gap: 12px; padding: 10px 16px; font-size: 13px; border-bottom: 1px solid var(--sicoba-borde-suave); }
 .sc-filtro select { flex: 1; min-width: 0; border-radius: 9px; border: 1px solid var(--sicoba-borde); padding: 8px; font: inherit; color: inherit; background: var(--sicoba-panel); }
 .sc-filtro select:focus-visible { outline: 2px solid var(--sicoba-titulo); }
+
+.sc-chat .sc-aviso {
+  width: 100%; justify-content: space-between; text-align: left; gap: 8px;
+  background: var(--sicoba-panel); border-left: 4px solid #e99b26;
+  padding: 9px 13px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;
+}
+.sc-aviso b { display: block; font-size: 14px; }
+.sc-chat .sc-aviso:hover { color: var(--sicoba-titulo); }
+.sc-contenido:has(.sc-aviso) { padding: 12px 16px; }
+.sc-contenido:has(.sc-aviso) p { margin-bottom: 10px; font-size: 13px; }
+.sc-chat .sc-opcion { padding: 10px 12px; margin-bottom: 7px; }
