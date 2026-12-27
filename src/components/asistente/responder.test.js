@@ -1,51 +1,38 @@
-import { provinciasDemo, responder, claveProvincia } from './responder';
-
+import { provinciasDemo, responder, claveProvincia, resumenTramitacion } from './responder';
 const datos = provinciasDemo('REGIONAL');
-test('mantiene la provincia para la siguiente consulta', () => {
-  const r = responder('¿Cuántas facturas tiene Valparaíso?', datos);
-  expect(r.texto).toContain('2 facturas');
-  expect(responder('¿Y cuánto suman?', datos, claveProvincia(r.provincia)).filas[0][1]).toBe('$34.000');
+
+test.each([['002','Pendiente de envío a firma'],['004','Pendiente de envío a pago'],
+ ['005','Pendiente de registro de pago'],['003','Pago registrado'],['006','Revisar registro']])('reconoce el estado de %s', (num, estado) => {
+  const r = responder('¿En qué estado está la factura ' + num + '?', datos);
+  expect(r.estado).toBe(estado);
+  expect(r.pasos).toHaveLength(4);
 });
-test('reconoce la pregunta sugerida por documento', () => {
-  expect(responder('¿Quién registró la factura 001?', datos).filas).toContainEqual(['Registrada por', 'demo1']);
+test('continúa consultando la misma factura', () => {
+  const r = responder('005', datos);
+  expect(responder('¿Y qué le falta?', datos, '', r.referencia).estado).toBe('Pendiente de registro de pago');
 });
-test('limita la demostración provincial a las filas de ejemplo asignadas', () => {
-  const local = provinciasDemo('PROVINCIAL', 'Quillota');
-  expect(responder('003', local).texto).toContain('No encontré');
-  expect(provinciasDemo('PROVINCIAL', 'Petorca')).toHaveLength(0);
+test('los usuarios provinciales no ven documentos ajenos', () => {
+  const local = provinciasDemo('PROVINCIAL','Quillota');
+  expect(responder('005', local).texto).toContain('No encontré');
+  expect(responder('Pendientes de pago en Valparaíso', local).texto).toContain('no está disponible');
   expect(provinciasDemo('OTRO')).toHaveLength(0);
 });
-test('no inventa resultados ante consultas no reconocidas', () => {
-  expect(responder('Facturas de otra provincia', datos).filas).toBeUndefined();
-  expect(responder('Elimina la factura 001', datos).texto).toContain('Solo puedo consultar');
+test('clasifica pendientes de cada etapa sin confundir un pago sin registro con deuda', () => {
+  expect(responder('¿Qué facturas faltan por enviar a firma?',datos).filas.map(f=>f[0])).toEqual(['Factura 002 · Agua Demo · Quillota']);
+  expect(responder('¿Qué facturas faltan por enviar a pago?',datos).filas.map(f=>f[0])).toEqual(['Factura 004 · Luz Demo · Quillota']);
+  expect(responder('¿Qué facturas faltan por registrar pago?',datos).filas.map(f=>f[0])).toEqual(['Factura 005 · Agua Demo · Valparaíso']);
+  expect(responder('Inconsistencias',datos).filas[0][0]).toContain('006');
 });
-
-test.each(['ADMIN','REGIONAL'])('%s inicia con todas las provincias', rol => {
-  const grupos = provinciasDemo(rol);
-  expect(responder('¿Cuántas facturas hay?', grupos).texto).toContain('5 facturas');
-  expect(responder('Montos', grupos).filas[0][1]).toBe('$74.500');
-  expect(responder('Empresas', grupos).filas).toContainEqual(['Agua Demo · Valparaíso', 'Agua']);
-  const filtro = grupos.filter(g => g.provincia === 'Quillota');
-  expect(responder('Facturas', filtro).texto).toContain('3 facturas');
-  expect(responder('003', filtro).filas).toBeUndefined();
+test('el resumen tiene una categoría por registro', () => {
+  expect(resumenTramitacion(datos.flatMap(d=>d.facturas)).map(x=>x[1])).toEqual([1,1,1,2,1]);
+  expect(responder('Resumen',datos,claveProvincia('Quillota')).filas.map(x=>x[1])).toEqual(['1','1','0','1','1']);
 });
-
-test('separa los meses vacíos de las empresas sin registros', () => {
-  expect(responder('¿Qué provincias tienen meses sin registrar?', datos).filas)
-    .toEqual([['Quillota', 'septiembre'], ['Valparaíso', 'noviembre']]);
-  expect(responder('¿Qué empresas no tienen registros en noviembre?', datos).filas)
-    .toEqual([['Luz Demo · Quillota', 'sin registros'], ['Agua Demo · Valparaíso', 'sin registros']]);
+test('la búsqueda de clientes y funcionarios respeta el alcance', () => {
+  expect(responder('¿Qué clientes pertenecen a Agua Demo?',datos).filas).toHaveLength(2);
+  expect(responder('Funcionarios',datos,'quillota').filas).toHaveLength(4);
 });
-test('calcula saldos parciales y excluye pagos completos', () => {
-  const r = responder('¿Cuáles son las facturas pendientes de pago?', datos);
-  expect(r.texto).toContain('$35.500');
-  expect(r.filas).toHaveLength(3);
-  expect(r.filas[0][1]).toBe('$7.500');
-  expect(responder('¿Cuánto se ha facturado este año?', datos).filas[0][1]).toBe('$74.500');
-});
-test('filtra clientes y responsables por el alcance seleccionado', () => {
-  expect(responder('¿Qué clientes pertenecen a Agua Demo?', datos).filas).toHaveLength(2);
-  expect(responder('¿Qué funcionarios han ingresado facturas?', datos, 'quillota').filas).toHaveLength(3);
-  expect(responder('003', datos, 'quillota').filas).toBeUndefined();
-  expect(responder('Clientes de otra empresa', datos).filas).toBeUndefined();
+test('deshabilita consultas retiradas y escrituras', () => {
+  expect(responder('Montos',datos).texto).toContain('fase posterior');
+  expect(responder('¿Qué meses faltan?',datos).texto).toContain('fase posterior');
+  expect(responder('Elimina factura 001',datos).texto).toContain('Solo puedo consultar');
 });

@@ -76,3 +76,24 @@ test('las respuestas no modifican registros ni exponen columnas ajenas', () => {
   f.total = 0;
   assert.equal(m.calcularMontos().total,12500);
 });
+
+test('determina cuatro etapas a partir de fechas y permite detectar incoherencias', () => {
+  const base = {...datos.facturas[1]};
+  const firma = {'Fecha de envío de firma':'2026-11-16'};
+  const envio = {'Fecha de envío de pago':'2026-11-17'};
+  const pago = {'Fecha de pago':'2026-11-18'};
+  const casos = [
+    [base, 'Pendiente de envío a firma'],
+    [{...base,...firma}, 'Pendiente de envío a pago'],
+    [{...base,...firma,...envio}, 'Pendiente de registro de pago'],
+    [{...base,...firma,...envio,...pago}, 'Pago registrado'],
+    [{...base,...pago}, 'Revisar registro'],
+    [{...base,...firma,...envio,'Fecha de pago':'2026-11-16'}, 'Revisar registro'],
+    [{...base,'Fecha de envío de firma':'2026-02-30'}, 'Revisar registro']
+  ];
+  for (const [factura, estado] of casos) {
+    const m = crearConsultas({...datos, facturas:[factura]},regional);
+    assert.equal(m.consultarTramitacion()[0].estado, estado);
+  }
+  assert.equal(local.consultarTramitacion({documento:'003'}).length, 0);
+});

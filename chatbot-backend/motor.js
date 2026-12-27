@@ -20,6 +20,30 @@ function recepcion(valor) {
   return Number.isFinite(+d) && d.toISOString().startsWith(s) ? s : null;
 }
 
+const ETAPAS = [
+  ['fechaEnvioFirma', 'Fecha de envío de firma'],
+  ['fechaEnvioPago', 'Fecha de envío de pago'],
+  ['fechaPago', 'Fecha de pago']
+];
+const estados = ['Pendiente de envío a firma', 'Pendiente de envío a pago', 'Pendiente de registro de pago', 'Pago registrado'];
+
+function analizarTramitacion(f) {
+  const fechas = Object.fromEntries(ETAPAS.map(([key, col]) => [key, recepcion(f[col])]));
+  const alertas = [];
+  let anterior = recepcion(f['Fecha de recepción']);
+  let faltaAnterior = false;
+  for (const [key, col] of ETAPAS) {
+    const raw = texto(f[col]);
+    if (raw && !/^null$/i.test(raw) && !fechas[key]) alertas.push(col + ' inválida');
+    if (!fechas[key]) { faltaAnterior = true; continue; }
+    if (faltaAnterior) alertas.push(col + ' registrada sin las etapas previas completas');
+    if (anterior && fechas[key] < anterior) alertas.push(col + ' anterior a la fecha de la etapa previa');
+    anterior = fechas[key];
+  }
+  const primerPendiente = ETAPAS.findIndex(([key]) => !fechas[key]);
+  return { ...fechas, estado: alertas.length ? 'Revisar registro' : estados[primerPendiente === -1 ? 3 : primerPendiente], alertas };
+}
+
 function factura(f) {
   return {
     documento: texto(f['Número de documento']),
@@ -33,7 +57,8 @@ function factura(f) {
     registro: texto(f['Usuario registro cuenta']),
     firma: texto(f['Usuario de envío de firma']),
     envioPago: texto(f['Usuario de envío de pago']),
-    registroPago: texto(f['Usuario registro pago'])
+    registroPago: texto(f['Usuario registro pago']),
+    ...analizarTramitacion(f)
   };
 }
 
@@ -130,8 +155,10 @@ function crearConsultas({ facturas, empresas, clientes }, sesion) {
   }
 
   return {
-    buscarFacturas: q => filtrar(q).map(f => ({ ...f })),
+    buscarFacturas: q => filtrar(q).map(f => ({ ...f, alertas: [...f.alertas] })),
     contarFacturas: q => filtrar(q).length,
+    consultarTramitacion: (q = {}) => filtrar(q).map(({documento, provincia, empresa, cliente, fechaRecepcion, fechaEnvioFirma, fechaEnvioPago, fechaPago, estado, registro, firma, envioPago, registroPago, alertas}) =>
+      ({documento, provincia, empresa, cliente, fechaRecepcion, fechaEnvioFirma, fechaEnvioPago, fechaPago, estado, registro, firma, envioPago, registroPago, alertas: [...alertas]})),
     calcularMontos: q => sumar(filtrar(q)),
     consultarFuncionarios: q => filtrar(q).map(({documento, provincia, registro, firma, envioPago, registroPago}) =>
       ({ documento, provincia, registro, firma, envioPago, registroPago })),

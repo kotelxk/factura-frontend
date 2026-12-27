@@ -70,3 +70,16 @@ button.sc-abrir { width: 56px; height: 56px; border-radius: 50%; background: var
 .sc-contenido:has(.sc-aviso) { padding: 12px 16px; }
 .sc-contenido:has(.sc-aviso) p { margin-bottom: 10px; font-size: 13px; }
 .sc-chat .sc-opcion { padding: 10px 12px; margin-bottom: 7px; }
+
+.sc-estado { margin-top: 10px; border-radius: 8px; padding: 7px 9px; font-size: 12px; font-weight: 600; }
+.sc-estado.sc-ok { background: #1c8b4920; color: inherit; border-left: 3px solid #2a9d5b; }
+.sc-estado.sc-atencion { background: #e99b2620; color: inherit; border-left: 3px solid #e99b26; }
+.sc-pasos { list-style: none; padding: 0; margin: 12px 0 0; }
+.sc-pasos li { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 0 0 12px; }
+.sc-pasos li:not(:last-child)::before { content: ''; position: absolute; left: 10px; top: 22px; bottom: 0; border-left: 1px solid var(--sicoba-borde); }
+.sc-paso-icono { width: 22px; height: 22px; flex: 0 0 22px; border: 1px solid var(--sicoba-borde); border-radius: 50%; display: grid; place-items: center; font-size: 11px; }
+.sc-hecho .sc-paso-icono { color: #2a9d5b; border-color: #2a9d5b; }
+.sc-pasos b { font-size: 13px; }
+.sc-pasos small { color: inherit; opacity: .75; }
+.sc-alertas { display: flex; align-items: flex-start; gap: 8px; background: #e99b261a; border-left: 3px solid #e99b26; padding: 9px; border-radius: 7px; font-size: 12px; }
+.sc-alertas svg { flex-shrink: 0; }

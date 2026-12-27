@@ -1,13 +1,6 @@
 [
   {
     "provincia": "Quillota",
-    "montos": {
-      "cantidad": 3,
-      "total": 40500,
-      "pagado": 5000,
-      "pendiente": 35500,
-      "incompletas": 0
-    },
     "empresas": [
       {
         "empresa": "Agua Demo",
@@ -45,9 +38,14 @@
         "total": 12500,
         "pagado": 5000,
         "registro": "demo1",
-        "firma": "",
-        "envioPago": "",
-        "registroPago": "demo2"
+        "firma": "demo2",
+        "envioPago": "demo2",
+        "registroPago": "demo2",
+        "fechaEnvioFirma": "2026-11-03",
+        "fechaEnvioPago": "2026-11-04",
+        "fechaPago": "2026-11-07",
+        "estado": "Pago registrado",
+        "alertas": []
       },
       {
         "documento": "002",
@@ -61,7 +59,12 @@
         "registro": "demo2",
         "firma": "",
         "envioPago": "",
-        "registroPago": ""
+        "registroPago": "",
+        "fechaEnvioFirma": null,
+        "fechaEnvioPago": null,
+        "fechaPago": null,
+        "estado": "Pendiente de envío a firma",
+        "alertas": []
       },
       {
         "documento": "004",
@@ -73,65 +76,40 @@
         "total": 18000,
         "pagado": 0,
         "registro": "demo2",
+        "firma": "demo1",
+        "envioPago": "",
+        "registroPago": "",
+        "fechaEnvioFirma": "2026-10-09",
+        "fechaEnvioPago": null,
+        "fechaPago": null,
+        "estado": "Pendiente de envío a pago",
+        "alertas": []
+      },
+      {
+        "documento": "006",
+        "provincia": "Quillota",
+        "empresa": "Agua Demo",
+        "cliente": "008",
+        "fechaRecepcion": "2026-11-18",
+        "mesEmision": "Noviembre",
+        "total": 10000,
+        "pagado": 0,
+        "registro": "demo2",
         "firma": "",
         "envioPago": "",
-        "registroPago": ""
-      }
-    ],
-    "recepciones": [
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-09",
-        "cantidad": 0,
-        "estado": "sin registros"
-      },
-      {
-        "empresa": "Luz Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-09",
-        "cantidad": 0,
-        "estado": "sin registros"
-      },
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-10",
-        "cantidad": 0,
-        "estado": "sin registros"
-      },
-      {
-        "empresa": "Luz Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-10",
-        "cantidad": 1,
-        "estado": "con registros"
-      },
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-11",
-        "cantidad": 2,
-        "estado": "con registros"
-      },
-      {
-        "empresa": "Luz Demo",
-        "provincia": "Quillota",
-        "periodoRecepcion": "2026-11",
-        "cantidad": 0,
-        "estado": "sin registros"
+        "registroPago": "demo2",
+        "fechaEnvioFirma": null,
+        "fechaEnvioPago": null,
+        "fechaPago": "2026-11-20",
+        "estado": "Revisar registro",
+        "alertas": [
+          "Fecha de pago registrada sin las etapas previas completas"
+        ]
       }
     ]
   },
   {
     "provincia": "Valparaíso",
-    "montos": {
-      "cantidad": 2,
-      "total": 34000,
-      "pagado": 34000,
-      "pendiente": 0,
-      "incompletas": 0
-    },
     "empresas": [
       {
         "empresa": "Agua Demo",
@@ -158,9 +136,14 @@
         "total": 20000,
         "pagado": 20000,
         "registro": "demo3",
-        "firma": "",
-        "envioPago": "",
-        "registroPago": ""
+        "firma": "demo3",
+        "envioPago": "demo3",
+        "registroPago": "demo3",
+        "fechaEnvioFirma": "2026-09-04",
+        "fechaEnvioPago": "2026-09-07",
+        "fechaPago": "2026-09-10",
+        "estado": "Pago registrado",
+        "alertas": []
       },
       {
         "documento": "005",
@@ -170,34 +153,16 @@
         "fechaRecepcion": "2026-10-14",
         "mesEmision": "Octubre",
         "total": 14000,
-        "pagado": 14000,
+        "pagado": 0,
         "registro": "demo3",
-        "firma": "",
-        "envioPago": "",
-        "registroPago": ""
-      }
-    ],
-    "recepciones": [
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Valparaíso",
-        "periodoRecepcion": "2026-09",
-        "cantidad": 1,
-        "estado": "con registros"
-      },
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Valparaíso",
-        "periodoRecepcion": "2026-10",
-        "cantidad": 1,
-        "estado": "con registros"
-      },
-      {
-        "empresa": "Agua Demo",
-        "provincia": "Valparaíso",
-        "periodoRecepcion": "2026-11",
-        "cantidad": 0,
-        "estado": "sin registros"
+        "firma": "demo3",
+        "envioPago": "demo3",
+        "registroPago": "",
+        "fechaEnvioFirma": "2026-10-15",
+        "fechaEnvioPago": "2026-10-16",
+        "fechaPago": null,
+        "estado": "Pendiente de registro de pago",
+        "alertas": []
       }
     ]
   }

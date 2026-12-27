@@ -1,8 +1,9 @@
 import datos from './demo.json';
 
 const normalizar = valor => String(valor || '').normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
-const clp = n => '$' + n.toLocaleString('es-CL');
+  .replace(/[\u0300-\u036f]/g, '').trim().toLowerCase().replace(/\s+/g, ' ');
+export const estados = ['Pendiente de envío a firma', 'Pendiente de envío a pago',
+  'Pendiente de registro de pago', 'Pago registrado', 'Revisar registro'];
 
 export function provinciasDemo(rol, asignada) {
   if (rol === 'ADMIN' || rol === 'REGIONAL') return datos;
@@ -10,78 +11,98 @@ export function provinciasDemo(rol, asignada) {
   return [];
 }
 
-// Intenciones de demostración local. No se realizan solicitudes a servicios externos.
-export function responder(pregunta, disponibles, anterior) {
-  const texto = normalizar(pregunta).replace(/^¿/, '');
-  const ayuda = { texto: 'Esta demo reconoce consultas simples. Prueba una sugerencia o busca una factura por su número.' };
-  if (/\b(borra\w*|elimina\w*|actualiza\w*|modifica\w*|crea\w*|registra|agrega\w*)\b/.test(texto))
+const referencia = f => [f.documento, f.empresa, f.cliente, f.provincia].join(' | ');
+const responsable = usuario => usuario || 'Sin usuario registrado';
+const nombreFactura = (f, todas) => 'Factura ' + f.documento + ' · ' + f.empresa + (todas ? ' · ' + f.provincia : '');
+
+function detalle(f) {
+  return {
+    texto: nombreFactura(f, true),
+    estado: f.estado,
+    referencia: referencia(f),
+    filas: [['Cliente', f.cliente], ['Recepción', f.fechaRecepcion || 'Sin dato']],
+    pasos: [
+      ['Cuenta registrada', true, responsable(f.registro), null],
+      ['Envío a firma', !!f.fechaEnvioFirma, responsable(f.firma), f.fechaEnvioFirma],
+      ['Envío a pago', !!f.fechaEnvioPago, responsable(f.envioPago), f.fechaEnvioPago],
+      ['Registro de pago', !!f.fechaPago, responsable(f.registroPago), f.fechaPago]
+    ],
+    alertas: f.alertas
+  };
+}
+
+export function resumenTramitacion(facturas) {
+  return estados.map(estado => [estado, facturas.filter(f => f.estado === estado).length]);
+}
+
+// Prototipo local: únicamente datos ficticios, consultas programadas y lectura.
+export function responder(pregunta, disponibles, anterior, referenciaAnterior) {
+  const texto = normalizar(pregunta).replace(/^¿/, '').replace(/[?.!]+$/, '').replace(/^y /, '');
+  const ayuda = { texto: 'Puedo consultar estados, trámites pendientes, funcionarios, empresas y clientes de prueba. Prueba una sugerencia.' };
+  if (/^(?:por favor )?(?:borra\w*|elimina\w*|actualiza\w*|modifica\w*|crea\w*|registra|agrega\w*)\b/.test(texto))
     return { texto: 'Solo puedo consultar datos. No se realizó ningún cambio.' };
   if (!disponibles.length) return { texto: 'No hay datos de prueba para tu provincia.' };
-  const fin = texto.replace(/[?.!]+$/, '').replace(/^y /, '');
-  const elegida = disponibles.find(g => fin === normalizar(g.provincia) ||
-    fin.endsWith(' ' + normalizar(g.provincia)));
-  const clave = elegida ? normalizar(elegida.provincia) : anterior;
+  if (/\b(?:montos|cuanto dinero|cuanto se ha facturado|monto total|saldo|meses faltan|meses sin registros)\b/.test(texto))
+    return { texto: 'Esa consulta está reservada para una fase posterior del asistente.' };
+  const indicada = datos.find(g => texto === normalizar(g.provincia) ||
+    texto.endsWith(' ' + normalizar(g.provincia)));
+  if (indicada && !disponibles.some(g => g.provincia === indicada.provincia))
+    return { texto: 'Esa provincia no está disponible en tu selección actual.' };
+  const clave = indicada ? normalizar(indicada.provincia) : anterior;
   const grupos = clave ? disponibles.filter(g => normalizar(g.provincia) === clave) : disponibles;
   if (!grupos.length) return ayuda;
-  const consulta = elegida ? fin.slice(0, -elegida.provincia.length).trim()
-    .replace(/ (en|de|para|tiene|hay en)$/, '') : fin;
+  const consulta = indicada ? texto.slice(0, -indicada.provincia.length).trim()
+    .replace(/ (en|de|para|tiene|hay en)$/, '') : texto;
   const todas = grupos.length > 1;
-  const lugar = todas ? 'todas las provincias de prueba' : grupos[0].provincia;
-  const etiqueta = f => todas ? ' · ' + f.provincia : '';
+  const lugar = todas ? 'Todas las provincias de prueba' : grupos[0].provincia;
   const facturas = grupos.flatMap(g => g.facturas);
   const resultado = (titulo, filas) => ({
-    provincia: todas ? undefined : lugar, texto: titulo + ' · ' + lugar, filas
+    provincia: indicada?.provincia, texto: titulo + ' · ' + lugar, filas
   });
-  const saldo = f => Math.max(0, f.total - f.pagado);
-  const numero = consulta.match(/^(?:(?:quien (?:registro|ingreso) (?:la )?|(?:busca|buscar|ver) (?:la )?)?(?:factura|cuenta|documento)\s*(?:n[°º]?|#)?\s*)?(\d+)$/);
-  if (numero) {
-    const f = facturas.find(x => x.documento === numero[1]);
-    if (!f) return { texto: 'No encontré ese documento en los datos de prueba disponibles.' };
-    return resultado('Factura ' + f.documento + ' · ' + f.empresa,
-      [['Provincia', f.provincia], ['Cliente', f.cliente], ['Recepción', f.fechaRecepcion],
-        ['Total', clp(f.total)], ['Saldo', clp(saldo(f))], ['Registrada por', f.registro]]);
+  const num = consulta.match(/\b(?:factura|cuenta|documento)\s*(?:n[°º]?|#)?\s*(\d+)\b/) ||
+    consulta.match(/^(\d+)$/);
+  const seguimiento = /^(que (le )?falta|en que estado (esta|va)|quien (la )?(registro|envio a firma|envio a pago|registro el pago)|tiene (un )?pago registrado|cual es (su|el) (estado|siguiente paso))$/.test(consulta);
+  if (num || seguimiento) {
+    const candidatos = num ? facturas.filter(f => f.documento === num[1]) :
+      facturas.filter(f => referencia(f) === referenciaAnterior);
+    if (!candidatos.length) return { texto: num ? 'No encontré ese documento en los datos de prueba disponibles.' : 'Indica primero el número de una factura.' };
+    if (candidatos.length > 1) return resultado('Hay varios registros con ese número. Revisa la empresa y el cliente.', candidatos.map(f =>
+      [nombreFactura(f, todas), 'Cliente ' + f.cliente + ' · ' + f.estado]));
+    return { ...detalle(candidatos[0]), provincia: indicada?.provincia };
   }
-  if (/^(que provincias tienen meses sin registrar|meses sin registros?|que meses (faltan|estan sin registrar|no tienen registros|no se han registrado))$/.test(consulta)) {
-    const filas = grupos.map(g => {
-      const vacios = [...new Set(g.recepciones.map(r => r.periodoRecepcion))]
-        .filter(p => g.recepciones.filter(r => r.periodoRecepcion === p).every(r => r.estado === 'sin registros'));
-      return [g.provincia, vacios.map(mes).join(', ') || 'Ninguno'];
-    });
-    return resultado('Meses sin recepción de facturas (septiembre a noviembre de 2026)', filas);
+  if (/^(?:resumen(?: de (?:facturas|gestion))?|estado de (?:las )?facturas|como va (?:la )?gestion|como va mi provincia)$/.test(consulta))
+    return resultado('Resumen de tramitación · ' + facturas.length + ' facturas',
+      resumenTramitacion(facturas).map(([k,v]) => [k, String(v)]));
+  if (/^(?:inconsistencias|(?:hay|que) (?:posibles )?(?:inconsistencias|errores)(?: en (?:los )?registros)?|registros por revisar)$/.test(consulta)) {
+    const revisar = facturas.filter(f => f.alertas.length);
+    return resultado(revisar.length ? revisar.length + ' registros por revisar' : 'No se detectaron incoherencias de fechas',
+      revisar.map(f => [nombreFactura(f, todas), f.alertas.join('; ')]));
   }
-  const periodo = consulta.match(/^(?:registros de |que empresas no tienen registros en )?(septiembre|octubre|noviembre)(?: (?:de )?2026)?$/);
-  if (periodo) {
-    const filas = grupos.flatMap(g => g.recepciones).filter(r => mes(r.periodoRecepcion) === periodo[1] &&
-      (!consulta.startsWith('que empresas') || r.estado === 'sin registros'));
-    return resultado('Recepción en ' + periodo[1] + ' de 2026' + (filas.length ? '' : ' · Sin empresas pendientes'),
-      filas.map(e => [e.empresa + etiqueta(e), e.estado]));
+  if (/^(?:que (?:facturas|cuentas|clientes|meses) faltan(?: por registrar)?|(?:que )?clientes no tienen facturas.*)$/.test(consulta))
+    return { texto: 'La detección de registros mensuales faltantes está reservada para una fase posterior. Puedo consultar etapas pendientes de facturas ya ingresadas.' };
+  const pendiente = /\b(pendientes?|faltan?|por (?:enviar|registrar)|sin (?:envio|pago|registrar pago))\b/.test(consulta);
+  if (pendiente) {
+    const estado = /firma/.test(consulta) ? estados[0] :
+      /envi(?:ar|o) (?:a |de )?pago/.test(consulta) ? estados[1] :
+      /(?:registr(?:ar|o) (?:el |de )?pago|sin pago registrado|pago)/.test(consulta) ? estados[2] : null;
+    const filas = facturas.filter(f => estado ? f.estado === estado : estados.slice(0, 3).includes(f.estado));
+    return resultado((estado || 'Trámites pendientes') + ' · ' + filas.length + ' facturas',
+      filas.map(f => [nombreFactura(f, todas), f.estado]));
   }
-  if (/^(?:(?:que|cuales son las|muestrame las) )?(?:(?:facturas|cuentas) (?:estan )?)?(?:pendientes(?: de pago)?|por pagar|sin pagar)$/.test(consulta)) {
-    const pendientes = facturas.filter(f => saldo(f) > 0);
-    return resultado('Saldo pendiente de pago: ' + clp(pendientes.reduce((s,f) => s + saldo(f), 0)),
-      pendientes.map(f => ['N.º ' + f.documento + ' · ' + f.empresa + etiqueta(f), clp(saldo(f))]));
-  }
-  if (/^(cuantas (facturas|cuentas)( hay)?|facturas|cuentas|cuantas (facturas|cuentas) hay registradas|)$/.test(consulta) && (consulta || elegida))
-    return resultado(facturas.length + (facturas.length === 1 ? ' factura registrada' : ' facturas registradas'),
-      facturas.map(f => ['N.º ' + f.documento + ' · ' + f.empresa + etiqueta(f), clp(f.total)]));
-  if (/^(montos|total|cuanto (suman|dinero representan|se ha pagado|queda por pagar|se ha facturado|se facturo)( (este ano|en 2026))?|ver montos|monto total)$/.test(consulta)) {
-    const sumar = fn => clp(facturas.reduce((s,f) => s + fn(f), 0));
-    return resultado('Facturas recibidas de septiembre a noviembre de 2026', [
-      ['Total', sumar(f => f.total)], ['Pagado', sumar(f => f.pagado)], ['Pendiente', sumar(saldo)]]);
-  }
+  if (/^(?:cuantas (?:facturas|cuentas)(?: hay| hay registradas)?|facturas|cuentas)$/.test(consulta))
+    return resultado(facturas.length + ' facturas registradas',
+      facturas.map(f => [nombreFactura(f, todas), f.estado]));
   const empresas = grupos.flatMap(g => g.empresas);
   if (/^(empresas|que empresas hay|ver empresas)$/.test(consulta))
-    return resultado('Empresas', empresas.map(e => [e.empresa + etiqueta(e), e.servicio]));
+    return resultado('Empresas', empresas.map(e => [e.empresa + (todas ? ' · ' + e.provincia : ''), e.servicio]));
   const clientes = consulta.match(/^(?:que |ver )?clientes(?: hay)?(?: (?:de|pertenecen a|tiene) (?:la empresa )?(.+))?$/);
   if (clientes) {
     const lista = grupos.flatMap(g => g.clientes).filter(c => !clientes[1] || normalizar(c.empresa) === clientes[1]);
     if (!lista.length) return { texto: 'No encontré clientes de esa empresa en la selección.' };
-    return resultado('Clientes', lista.map(c => [c.empresa + ' · ' + c.cliente + etiqueta(c), c.direccion]));
+    return resultado('Clientes', lista.map(c => [c.empresa + ' · ' + c.cliente + (todas ? ' · ' + c.provincia : ''), c.direccion]));
   }
   if (/^(quien las registro|quien (registro|ingreso) (las )?(facturas|cuentas|datos)|funcionarios|(?:que funcionarios|quienes) (?:han ingresado|ingresaron|registraron) (facturas|cuentas|datos))$/.test(consulta))
-    return resultado('Registro de cuentas', facturas.map(f => ['Factura ' + f.documento + etiqueta(f), f.registro]));
+    return resultado('Registro de cuentas', facturas.map(f => [nombreFactura(f, todas), responsable(f.registro)]));
   return ayuda;
 }
-
-const mes = periodo => ({ '2026-09': 'septiembre', '2026-10': 'octubre', '2026-11': 'noviembre' })[periodo];
 export const claveProvincia = normalizar;
