@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 import Asistente from './components/asistente/Asistente';
+import { ASISTENTE_REAL, tieneSesionAsistente, cerrarSesionAsistente } from './services/asistenteApi';
 import Navbar from './components/navbar';
 import Login from './components/login';
 import CambiarContraseña from './components/cambiarcontraseña';
@@ -31,6 +32,7 @@ function App() {
     const sessionRaw = localStorage.getItem('session');
 
     if (!sessionRaw) return;
+    if (ASISTENTE_REAL && !tieneSesionAsistente()) { localStorage.removeItem('session'); return; }
 
     try {
       const session = JSON.parse(sessionRaw);
@@ -55,6 +57,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    cerrarSesionAsistente();
   reiniciarCacheEmpresas();
   reiniciarCacheClientes();
 
@@ -248,7 +251,7 @@ function App() {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        {isAuthenticated && process.env.NODE_ENV === 'development' && (
+        {isAuthenticated && (ASISTENTE_REAL || process.env.NODE_ENV === 'development') && (
           <Asistente key={JSON.stringify([usuario, rol, provinciaAsignada])}
             rol={rol} provinciaAsignada={provinciaAsignada} />
         )}

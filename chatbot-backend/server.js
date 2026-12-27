@@ -1,0 +1,146 @@
+'use strict';
+const http = require('node:http');
+const { randomBytes, createHash } = require('node:crypto');
+const bcrypt = require('bcryptjs');
+const { crearConsultas } = require('./motor');
+const { responderDatos, claveProvincia } = require('../src/components/asistente/consultas');
+const { desdeEntorno } = require('./fuenteSheets');
+
+const normal = s => String(s ?? '').trim().toLowerCase();
+const roles = new Set(['ADMIN','REGIONAL','PROVINCIAL']);
+const error = (status, message) => Object.assign(new Error(message),{apiStatus:status});
+const huella = s => createHash('sha256').update(s).digest('hex');
+function usuarioValido(filas,nombre) {
+  const matches = filas.filter(u=>normal(u.Usuario)===normal(nombre));
+  const u = matches.length === 1 ? matches[0] : null;
+  const rol = String(u?.Rol ?? '').trim().toUpperCase();
+  const provinciaAsignada = String(u?.['Provincia asignada'] ?? '').trim();
+  if (!u || !roles.has(rol) || (rol === 'PROVINCIAL' && (!provinciaAsignada || claveProvincia(provinciaAsignada)==='todas'))) return null;
+  const hash = String(u['Contraseña'] ?? '');
+  if (!/^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/.test(hash)) return null;
+  return { session:{ id:u.ID, usuario:u.Usuario, rol, provinciaAsignada, isLoggedIn:true }, hash };
+}
+async function cuerpo(req) {
+  let bytes = 0, chunks = [];
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > 8192) throw error(413,'Solicitud demasiado grande');
+    chunks.push(chunk);
+  }
+  try {
+    const obj = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) throw Error();
+    return obj;
+  } catch { throw error(400,'Solicitud inválida'); }
+}
+function gruposDesdeDatos(datos, sesion) {
+  const motor = crearConsultas(datos,sesion);
+  const facturas = motor.buscarFacturas(), empresas=motor.consultarEmpresas(), clientes=motor.consultarClientes();
+  const nombres = new Map();
+  for (const fila of [...facturas,...empresas,...clientes]) {
+    if (fila.provincia) nombres.set(claveProvincia(fila.provincia),fila.provincia);
+  }
+  if (sesion.rol==='PROVINCIAL') nombres.set(claveProvincia(sesion.provinciaAsignada),sesion.provinciaAsignada);
+  return [...nombres.entries()].map(([clave,provincia])=>({
+    provincia, facturas:facturas.filter(f=>claveProvincia(f.provincia)===clave),
+    empresas:empresas.filter(f=>claveProvincia(f.provincia)===clave),
+    clientes:clientes.filter(f=>claveProvincia(f.provincia)===clave)
+  })).sort((a,b)=>a.provincia.localeCompare(b.provincia,'es'));
+}
+function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=30*60_000, log=console }) {
+  const sesiones = new Map(), limites = new Map();
+  const dummy = bcrypt.hashSync(randomBytes(24).toString('hex'),10);
+  function limite(key,max,ms) {
+    const t=ahora();
+    for (const [k,v] of limites) if (v.expira<=t) limites.delete(k);
+    const v=limites.get(key) || {n:0,expira:t+ms};
+    if (v.n>=max || (!limites.has(key) && limites.size>=10000)) throw error(429,'Demasiadas solicitudes. Intenta más tarde.');
+    v.n++; limites.set(key,v);
+  }
+  function token(req) {
+    return req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+  }
+  async function autorizar(req) {
+    const t=token(req), s=t && sesiones.get(t);
+    if (!s || s.expira<=ahora()) { if(t)sesiones.delete(t); throw error(401,'Inicia sesión de nuevo.'); }
+    const u=usuarioValido(await fuente.usuarios(),s.usuario);
+    if (!u || huella(u.hash)!==s.hash) { sesiones.delete(t); throw error(401,'Inicia sesión de nuevo.'); }
+    return u.session;
+  }
+  return http.createServer(async (req,res)=>{
+    const origin=req.headers.origin;
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Content-Type','application/json; charset=utf-8');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    if(origin && origenes.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin',origin);
+      res.setHeader('Vary','Origin');
+      res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
+      res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
+    }
+    const enviar=(status,obj)=>{res.statusCode=status;res.end(JSON.stringify(obj));};
+    try {
+      if (origin && !origenes.includes(origin)) throw error(403,'Origen no autorizado');
+      if (req.method==='OPTIONS') {res.statusCode=204;return res.end();}
+      const ruta=new URL(req.url,'http://localhost').pathname;
+      if (ruta==='/api/asistente/login' && req.method==='POST') {
+        const ip=req.socket.remoteAddress;
+        limite('login-ip:'+ip,15,15*60_000);
+        const {usuario,contrasena}=await cuerpo(req);
+        if(typeof usuario!=='string'||typeof contrasena!=='string'||!usuario.trim()||usuario.length>150||!contrasena||contrasena.length>256)
+          throw error(400,'Credenciales inválidas.');
+        limite('login-usuario:'+normal(usuario),5,15*60_000);
+        const u=usuarioValido(await fuente.usuarios(),usuario);
+        const coincide=await bcrypt.compare(contrasena,u?.hash||dummy);
+        if(!u||!coincide)throw error(401,'Credenciales inválidas.');
+        for (const [t,s] of sesiones) if(s.expira<=ahora())sesiones.delete(t);
+        if(sesiones.size>=10000)throw error(503,'Intenta más tarde.');
+        const t=randomBytes(32).toString('base64url');
+        sesiones.set(t,{usuario:u.session.usuario,hash:huella(u.hash),expira:ahora()+ttlSesion});
+        return enviar(200,{token:t,session:u.session});
+      }
+      if (ruta==='/api/asistente/logout'&&req.method==='POST') {
+        const t=token(req); if(t)sesiones.delete(t);
+        return enviar(200,{ok:true});
+      }
+      if (!['/api/asistente/contexto','/api/asistente/consulta'].includes(ruta)) throw error(404,'Ruta no disponible');
+      const sesion=await autorizar(req);
+      limite('consulta:'+normal(sesion.usuario),45,60_000);
+      if(ruta==='/api/asistente/contexto'&&req.method==='GET') {
+        const {datos,actualizadoEn}=await fuente.datos();
+        const grupos=gruposDesdeDatos(datos,sesion);
+        return enviar(200,{rol:sesion.rol,provinciaAsignada:sesion.provinciaAsignada,
+          provincias:grupos.map(g=>g.provincia), pendientes:grupos.map(g=>({provincia:g.provincia,cantidad:g.facturas.filter(f=>f.estado.startsWith('Pendiente')).length})),actualizadoEn});
+      }
+      if(ruta==='/api/asistente/consulta'&&req.method==='POST') {
+        const {pregunta,provincia='',referencia=''}=await cuerpo(req);
+        if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>300||
+          typeof provincia!=='string'||provincia.length>100||typeof referencia!=='string'||referencia.length>300)
+          throw error(400,'Consulta inválida');
+        const {datos,actualizadoEn}=await fuente.datos();
+        const grupos=gruposDesdeDatos(datos,sesion);
+        if (provincia&&!grupos.some(g=>claveProvincia(g.provincia)===claveProvincia(provincia))) throw error(403,'Provincia no autorizada');
+        const alcance=provincia?grupos.filter(g=>claveProvincia(g.provincia)===claveProvincia(provincia)):grupos;
+        const provinciasConocidas=[...datos.facturas.map(f=>f.Provincia),...datos.clientes.map(f=>f.Provincia),
+          ...datos.empresas.flatMap(e=>String(e.Provincias||'').split(','))].filter(Boolean).map(p=>({provincia:String(p).trim()}));
+        const respuesta=responderDatos(pregunta,alcance,claveProvincia(provincia),referencia,provinciasConocidas);
+        if(respuesta.filas?.length>100){respuesta.totalFilas=respuesta.filas.length;respuesta.filas=respuesta.filas.slice(0,100);}
+        return enviar(200,{respuesta,actualizadoEn});
+      }
+      throw error(405,'Método no permitido');
+    } catch(e) {
+      if(!e.apiStatus)log.error('SICOBA asistente: error de origen o consulta'); // Nunca registra datos, tokens ni contraseñas.
+      if(!res.headersSent)enviar(e.apiStatus||503,{error:e.apiStatus?e.message:'No fue posible consultar la fuente. Intenta nuevamente.'});
+    }
+  });
+}
+if(require.main===module){
+  const fuente=desdeEntorno();
+  const origenes=(process.env.SICOBA_ASISTENTE_ORIGENES||'http://localhost:3000,http://127.0.0.1:3000').split(',').map(s=>s.trim()).filter(Boolean);
+  const puerto=Number(process.env.SICOBA_ASISTENTE_PORT||3101);
+  const servidor=crearServidor({fuente,origenes});
+  servidor.requestTimeout=20_000;
+  servidor.headersTimeout=10_000;
+  servidor.listen(puerto,'127.0.0.1',()=>console.log('Asistente SICOBA escuchando en puerto '+puerto));
+}
+module.exports={crearServidor,gruposDesdeDatos};

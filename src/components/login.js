@@ -18,6 +18,7 @@ import { motion } from 'framer-motion';
 import logo from '../assets/VIALIDAD.jpg';
 import bcrypt from 'bcryptjs';
 import { buscarUsuarioPorNombre } from '../services/sheetdb';
+import { ASISTENTE_REAL, iniciarSesionAsistente } from '../services/asistenteApi';
 
 const Login = ({ onLogin }) => {
   const [usuario, setUsuario] = useState('');
@@ -53,6 +54,13 @@ const Login = ({ onLogin }) => {
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
 
+      if (ASISTENTE_REAL) {
+        const sessionData = await iniciarSesionAsistente(usuario.trim(), contrasena);
+        localStorage.setItem('session', JSON.stringify(sessionData));
+        onLogin?.(sessionData);
+        navigate('/bienvenida');
+        return;
+      }
       const resultados = await buscarUsuarioPorNombre(usuario.trim());
 
       if (!resultados || resultados.length === 0) {

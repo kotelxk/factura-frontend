@@ -1,0 +1,16 @@
+{
+  "name": "sicoba-asistente-backend",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test motor.test.js fuenteSheets.test.js server.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "google-auth-library": "^10.0.0"
+  }
+}

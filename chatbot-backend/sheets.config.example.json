@@ -1,0 +1,18 @@
+{
+  "facturas": {
+    "spreadsheetId": "REEMPLAZAR_ID",
+    "range": "'NOMBRE_PESTANA'!A1:ZZ"
+  },
+  "empresas": {
+    "spreadsheetId": "REEMPLAZAR_ID",
+    "range": "'NOMBRE_PESTANA'!A1:ZZ"
+  },
+  "clientes": {
+    "spreadsheetId": "REEMPLAZAR_ID",
+    "range": "'NOMBRE_PESTANA'!A1:ZZ"
+  },
+  "usuarios": {
+    "spreadsheetId": "REEMPLAZAR_ID",
+    "range": "'NOMBRE_PESTANA'!A1:ZZ"
+  }
+}
