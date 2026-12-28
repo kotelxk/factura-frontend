@@ -33,6 +33,14 @@ test('API reutiliza una cookie HttpOnly y respeta el rol verificado',async t=>{
   assert.equal((await post('consulta',{pregunta:'Facturas',usuarioEsperado:'superior'},cookie)).status,401);
   assert.equal((await fetch(base+'contexto',{headers:{Origin:'https://sitio-ajeno.example',Cookie:cookie}})).status,403);
   const otra=await (await post('consulta',{pregunta:'003'},cookie)).json();assert.match(otra.respuesta.texto,/No encontré/);
+  const ficha={documento:'001',empresa:'Agua Demo',cliente:'008',provincia:'Quillota'};
+  const fichaRespuesta=await post('factura',ficha,cookie);assert.equal(fichaRespuesta.status,200);
+  const detalle=await fichaRespuesta.json();assert.equal(detalle.cuenta['Número de documento'],'001');assert.equal(detalle.cuenta.Contraseña,undefined);
+  assert.equal((await post('factura',{...ficha,provincia:'Valparaíso',documento:'003'},cookie)).status,403);
+  assert.equal((await post('factura',{...ficha,cliente:'999'},cookie)).status,404);
+  assert.equal((await post('factura',ficha)).status,401);
+  sample.facturas.push({...sample.facturas[0]});
+  try { assert.equal((await post('factura',ficha,cookie)).status,409); } finally { sample.facturas.pop(); }
   const admin=await post('login',{usuario:'superior',contrasena:'clave-ficticia'});
   const adminCookie=admin.headers.get('set-cookie').split(';')[0];
   const todo=await (await post('consulta',{pregunta:'Facturas'},adminCookie)).json();assert.equal(todo.respuesta.filas.length,3);

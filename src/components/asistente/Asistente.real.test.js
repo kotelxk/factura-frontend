@@ -36,3 +36,12 @@ test('si la sesión expiró, dirige al login habitual sin pedir contraseña en e
   fireEvent.click(screen.getByText('Volver al inicio de sesión'));
   expect(volver).toHaveBeenCalled();
 });
+
+
+test('muestra recordatorio al entrar sin abrir el chat ni pedir otra contraseña',async()=>{
+  consultarContextoAsistente.mockResolvedValue({usuario:'demo',rol:'PROVINCIAL',provincias:['Petorca'],pendientes:[{provincia:'Petorca',cantidad:12}]});
+  render(<Asistente rol="PROVINCIAL" usuario="demo"/>);
+  await screen.findByText('12');
+  expect(screen.getByRole('button',{name:'Abrir asistente SICOBA'})).toBeTruthy();
+  expect(consultarAsistente).not.toHaveBeenCalled();
+});

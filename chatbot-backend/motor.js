@@ -58,6 +58,8 @@ function factura(f) {
     firma: texto(f['Usuario de envío de firma']),
     envioPago: texto(f['Usuario de envío de pago']),
     registroPago: texto(f['Usuario registro pago']),
+    pdfNombre: texto(f['Boleta PDF nombre']),
+    tienePdf: Boolean(texto(f['Boleta PDF ID']) && !/^null$/i.test(texto(f['Boleta PDF ID']))),
     ...analizarTramitacion(f)
   };
 }
@@ -98,6 +100,17 @@ function crearConsultas({ facturas, empresas, clientes }, sesion) {
   }
   const visible = f => !provincial || iguales(f.provincia, propia);
   const cuentas = facturas.map(factura).filter(visible).filter(f => f.documento);
+  const duplicados = new Map();
+  const idCompuesto = f => JSON.stringify(['documento','empresa','cliente','provincia'].map(k=>clave(f[k])));
+  for(const f of cuentas) duplicados.set(idCompuesto(f),(duplicados.get(idCompuesto(f))||0)+1);
+  const camposUsuarios = [['fechaEnvioFirma','firma','Envío a firma'],['fechaEnvioPago','envioPago','Envío a pago'],['fechaPago','registroPago','Registro de pago']];
+  for(const f of cuentas) {
+    if(duplicados.get(idCompuesto(f))>1) f.alertas.push('Posible duplicado: documento, empresa, cliente y provincia coinciden');
+    if(!f.fechaRecepcion)f.alertas.push('Fecha de recepción ausente o inválida');
+    if(!f.registro||/^null$/i.test(f.registro)) f.alertas.push('Responsable del ingreso sin registrar');
+    for(const [fecha,usuario,etapa] of camposUsuarios) if(f[fecha]&&(!f[usuario]||/^null$/i.test(f[usuario])))
+      f.alertas.push(etapa+': fecha registrada sin responsable');
+  }
   const cobertura = empresas.flatMap(e => texto(e.Provincias).split(',').map(p => ({
     empresa: texto(e.Empresa), provincia: texto(p), servicio: texto(e['Tipo de servicio'])
   }))).filter(e => e.empresa && e.provincia && visible(e));

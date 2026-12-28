@@ -3,6 +3,7 @@ import { FiMessageSquare, FiX, FiArrowUp, FiRotateCcw, FiArrowUpRight, FiFileTex
 import { provinciasDemo, responder, claveProvincia } from './responder';
 import { ASISTENTE_REAL, consultarContextoAsistente, consultarAsistente } from '../../services/asistenteApi';
 import './asistente.css';
+import { enlaceAccion, descargarCsv } from './acciones';
 
 export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciarSesion, abiertoInicial = false }) {
   const [abierto, abrir] = useState(abiertoInicial);
@@ -17,6 +18,7 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
   const entrada = useRef(null);
   const boton = useRef(null);
   const historial = useRef(null);
+  const permisosPrevios = useRef('');
   const datos = ASISTENTE_REAL ? (contexto?.provincias || []).map(provincia=>({provincia,facturas:[]})) : provinciasDemo(rol, provinciaAsignada);
   const rolConsulta = ASISTENTE_REAL ? contexto?.rol : rol;
   const puedeFiltrar = rolConsulta === 'ADMIN' || rolConsulta === 'REGIONAL';
@@ -24,6 +26,7 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
   const facturas = alcance.flatMap(d => d.facturas);
   const pendientes = ASISTENTE_REAL ? (contexto?.pendientes || []).filter(p=>!actual||p.provincia===actual).reduce((s,p)=>s+p.cantidad,0)
     : facturas.filter(f => f.estado.startsWith('Pendiente')).length;
+  const totalPendientes = ASISTENTE_REAL ? (contexto?.pendientes || []).reduce((s,p)=>s+p.cantidad,0) : pendientes;
   const ejemplo = facturas.find(f => f.estado === 'Pendiente de registro de pago') || facturas[0];
 
   useEffect(() => {
@@ -34,13 +37,20 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
   }, [abierto, mensajes]);
 
   useEffect(() => {
-    if (!ASISTENTE_REAL || !abierto) return;
+    if (!ASISTENTE_REAL) return;
     let activo=true;
     setError('');
     setReconectar(false);
-    consultarContextoAsistente().then(r=>{if(activo){if(usuario && r.usuario && r.usuario.toLowerCase().trim()!==usuario.toLowerCase().trim()){setContexto(null);setReconectar(true);return;}setContexto(r);setActualizado(r.actualizadoEn);}})
-      .catch(e=>{if(activo){setContexto(null);setError(e.message);if(e.status===401)setReconectar(true);}});
-    return ()=>{activo=false;};
+    const cargar=()=>consultarContextoAsistente().then(r=>{if(activo){
+      if(usuario && r.usuario && r.usuario.toLowerCase().trim()!==usuario.toLowerCase().trim()){setContexto(null);setReconectar(true);cambiar([]);return;}
+      const alcanceVerificado=JSON.stringify([r.usuario,r.rol,r.provincias]);
+      if(permisosPrevios.current&&permisosPrevios.current!==alcanceVerificado){cambiar([]);seleccionar('');}
+      permisosPrevios.current=alcanceVerificado;
+      setContexto(r);setActualizado(r.actualizadoEn);setReconectar(false);setError('');
+    }}).catch(e=>{if(activo){setContexto(null);setError(e.message);if(e.status===401){setReconectar(true);cambiar([]);}}});
+    cargar();
+    const periodicidad=setInterval(()=>{if(!document.hidden)cargar();},5*60_000);
+    return ()=>{activo=false;clearInterval(periodicidad);};
   },[abierto,usuario]);
 
   async function enviar(valor) {
@@ -74,10 +84,13 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
     [FiFileText, ASISTENTE_REAL ? 'Facturas pendientes de envío a firma' : '¿En qué estado está la factura ' + (ejemplo?.documento || '') + '?'],
     [FiList, '¿Qué trámites están pendientes?'],
     [FiUsers, '¿Quién ingresó las facturas?'],
-    [FiCheckCircle, 'Resumen de facturas']
+    [FiCheckCircle, 'Resumen de facturas'],
+    [FiFileText, 'Facturas pendientes más antiguas'],
+    [FiList, 'Tiempos de tramitación']
   ];
   if (!abierto) return <button type="button" ref={boton} className="sc-abrir" aria-label="Abrir asistente SICOBA" onClick={() => abrir(true)}>
     <FiMessageSquare size={25} />
+    {ASISTENTE_REAL && contexto && totalPendientes>0 && <span className="sc-contador" title={totalPendientes+' facturas con etapas pendientes'}>{totalPendientes>99?'99+':totalPendientes}</span>}
   </button>;
   return (
     <section className="sc-chat" aria-label="Asistente SICOBA" onKeyDown={e => {
@@ -128,15 +141,19 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
               </li>)}</ol>}
             {respuesta.alertas?.length > 0 && <div className="sc-alertas"><FiAlertTriangle/><span>{respuesta.alertas.join('. ')}.</span></div>}
             {respuesta.totalFilas && <small>Mostrando {respuesta.filas.length} de {respuesta.totalFilas} resultados.</small>}
-            {respuesta.filas && <dl>{respuesta.filas.map(([k,v], j) =>
-              <div key={j}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+            {respuesta.filas && <dl>{respuesta.filas.slice(0,100).map(([k,v,accion], j) =>
+              <div key={j}><dt>{ASISTENTE_REAL && enlaceAccion(accion) ? <a className="sc-enlace" href={enlaceAccion(accion)}>{k}</a> : k}</dt><dd>{v}</dd></div>)}</dl>}
+            {respuesta.filas?.length > 100 && <small>Vista previa: 100 de {respuesta.filas.length} filas disponibles para exportar.</small>}
+            {respuesta.nota && <p className="sc-nota">{respuesta.nota}</p>}
+            {ASISTENTE_REAL && respuesta.acciones?.map((a,j)=>enlaceAccion(a) && <a key={j} className="sc-accion" href={enlaceAccion(a)}>{a.label} <FiArrowUpRight/></a>)}
+            {respuesta.filas?.length > 0 && <button type="button" className="sc-accion" onClick={()=>descargarCsv(respuesta.filas)}>Exportar {respuesta.filas.length} resultados (CSV)</button>}
           </div>
         </div>)}
       </div>
       {datos.length > 0 && <footer>
         <div className="sc-rapidas">
           <button type="button" disabled={ocupado} onClick={() => enviar('Facturas')}>Facturas</button>
-          {['Pendientes','Resumen','Funcionarios','Clientes','Empresas','Inconsistencias'].map(t =>
+          {['Pendientes','Resumen','Funcionarios','Clientes','Empresas','Inconsistencias','Tiempos','PDF',...(puedeFiltrar?['Comparar provincias']:[])].map(t =>
             <button type="button" key={t} disabled={ocupado} onClick={() => enviar(t)}>{t}</button>)}
         </div>
         <form onSubmit={e => { e.preventDefault(); enviar(borrador); }}>

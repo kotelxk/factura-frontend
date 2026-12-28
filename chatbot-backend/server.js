@@ -4,6 +4,7 @@ const { randomBytes, createHash } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { crearConsultas } = require('./motor');
 const { responderDatos, claveProvincia } = require('../src/components/asistente/consultas');
+const { fechaChile } = require('../src/components/asistente/operaciones');
 const { desdeEntorno } = require('./fuenteSheets');
 
 const normal = s => String(s ?? '').trim().toLowerCase();
@@ -114,7 +115,7 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         cookie(res,'',true);
         return enviar(200,{ok:true});
       }
-      if (!['/api/asistente/contexto','/api/asistente/consulta'].includes(ruta)) throw error(404,'Ruta no disponible');
+      if (!['/api/asistente/contexto','/api/asistente/consulta','/api/asistente/factura'].includes(ruta)) throw error(404,'Ruta no disponible');
       const sesion=await autorizar(req);
       limite('consulta:'+normal(sesion.usuario),45,60_000);
       if(ruta==='/api/asistente/contexto'&&req.method==='GET') {
@@ -122,6 +123,19 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         const grupos=gruposDesdeDatos(datos,sesion);
         return enviar(200,{usuario:sesion.usuario,rol:sesion.rol,provinciaAsignada:sesion.provinciaAsignada,
           provincias:grupos.map(g=>g.provincia), pendientes:grupos.map(g=>({provincia:g.provincia,cantidad:g.facturas.filter(f=>f.estado.startsWith('Pendiente')).length})),actualizadoEn});
+      }
+      if(ruta==='/api/asistente/factura'&&req.method==='POST') {
+        const {documento,empresa,cliente,provincia}=await cuerpo(req);
+        const campos={'Número de documento':documento,'Nombre de empresa':empresa,'Número de cliente':cliente,Provincia:provincia};
+        if(Object.values(campos).some(v=>typeof v!=='string'||!v.trim()||v.length>200))throw error(400,'Identificación incompleta de factura');
+        if(sesion.rol==='PROVINCIAL'&&claveProvincia(provincia)!==claveProvincia(sesion.provinciaAsignada))throw error(403,'Provincia no autorizada');
+        const {datos}=await fuente.datos();
+        const coincidencias=datos.facturas.filter(f=>Object.entries(campos).every(([k,v])=>claveProvincia(f[k])===claveProvincia(v)));
+        if(coincidencias.length!==1)throw error(coincidencias.length?409:404,coincidencias.length?'Hay registros duplicados. Revisa el historial.':'Factura no encontrada.');
+        const permitidos=['Número de documento','Provincia','Nombre de empresa','Número de cliente','Fecha de recepción','Mes de emisión','Fecha de envío de firma','Fecha de envío de pago','Fecha de pago','Usuario registro cuenta','Usuario de envío de firma','Usuario de envío de pago','Usuario registro pago','Monto total','Monto pagado','Monto registrado','Ubicación','Boleta PDF nombre','Boleta PDF ID'];
+        const cuenta=Object.fromEntries(permitidos.filter(k=>Object.hasOwn(coincidencias[0],k)).map(k=>[k,coincidencias[0][k]]));
+        const ruts=[...new Set(datos.empresas.filter(e=>claveProvincia(e.Empresa)===claveProvincia(empresa)&&String(e.Provincias||'').split(',').some(p=>claveProvincia(p)===claveProvincia(provincia))).map(e=>e['Rut empresa']).filter(Boolean))];
+        return enviar(200,{cuenta,rutEmpresa:ruts.length===1?ruts[0]:''});
       }
       if(ruta==='/api/asistente/consulta'&&req.method==='POST') {
         const {pregunta,provincia='',referencia='',usuarioEsperado}=await cuerpo(req);
@@ -135,8 +149,9 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         const alcance=provincia?grupos.filter(g=>claveProvincia(g.provincia)===claveProvincia(provincia)):grupos;
         const provinciasConocidas=[...datos.facturas.map(f=>f.Provincia),...datos.clientes.map(f=>f.Provincia),
           ...datos.empresas.flatMap(e=>String(e.Provincias||'').split(','))].filter(Boolean).map(p=>({provincia:String(p).trim()}));
-        const respuesta=responderDatos(pregunta,alcance,claveProvincia(provincia),referencia,provinciasConocidas);
-        if(respuesta.filas?.length>100){respuesta.totalFilas=respuesta.filas.length;respuesta.filas=respuesta.filas.slice(0,100);}
+        const respuesta=responderDatos(pregunta,alcance,claveProvincia(provincia),referencia,provinciasConocidas,{fechaConsulta:fechaChile(ahora())});
+        const maxFilas=respuesta.exportar?1000:100;
+        if(respuesta.filas?.length>maxFilas){respuesta.totalFilas=respuesta.filas.length;respuesta.filas=respuesta.filas.slice(0,maxFilas);}
         return enviar(200,{respuesta,actualizadoEn});
       }
       throw error(405,'Método no permitido');

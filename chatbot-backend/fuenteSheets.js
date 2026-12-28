@@ -30,7 +30,8 @@ function filasDesdeValores(tabla, values) {
     if (!indices.has(clave(h))) throw new Error('Falta columna en ' + tabla + ': ' + h);
     return [h,indices.get(clave(h))];
   });
-  if (tabla === 'usuarios' && indices.has(clave('ID'))) columnas.push(['ID',indices.get(clave('ID'))]);
+  const opcionales = {usuarios:['ID'],facturas:['Ubicación','Boleta PDF nombre','Boleta PDF ID','Monto registrado'],empresas:['Rut empresa']};
+  for (const h of opcionales[tabla]||[]) if(indices.has(clave(h))) columnas.push([h,indices.get(clave(h))]);
   return values.slice(1).filter(f => Array.isArray(f) && f.some(v => String(v ?? '').trim()))
     .map(f => Object.fromEntries(columnas.map(([h,i]) => [h, fechas.has(h) ? normalizarFecha(f[i]) : String(f[i] ?? '').trim()])));
 }

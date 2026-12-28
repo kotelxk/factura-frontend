@@ -6,6 +6,7 @@ import {
 import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf';
 import axios from 'axios';
 import { buscarCuentaPorDoc } from '../services/sheetdb';
+import { consultarFichaAsistente } from '../services/asistenteApi';
 
 const DetalleCuenta = ({ rol, provinciaAsignada }) => {
   const { id } = useParams();
@@ -95,7 +96,13 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
       try {
         let datosCuenta = location.state?.cuenta || null;
 
-        if (!datosCuenta) {
+        const parametros = new URLSearchParams(location.search);
+        const desdeAsistente = parametros.get('origen') === 'asistente';
+        if (desdeAsistente) {
+          const r = await consultarFichaAsistente(parametros.get('documento') || id, parametros.get('empresa'), parametros.get('cliente'), parametros.get('provincia'));
+          datosCuenta = r.cuenta;
+          setRutEmpresaCargado(r.rutEmpresa || '');
+        } else if (!datosCuenta) {
           const documentoDecodificado = decodeURIComponent(id);
           const cuentasEncontradas = await buscarCuentaPorDoc(documentoDecodificado);
 
@@ -116,7 +123,7 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
         setCuenta(datosCuenta);
 
         const nombreEmpresa = datosCuenta['Nombre de empresa'];
-        if (nombreEmpresa) {
+        if (nombreEmpresa && !desdeAsistente) {
           try {
             const resConfig = await axios.get(
               `${API_CONFIG}/search?Empresa=${encodeURIComponent(nombreEmpresa)}`
@@ -146,7 +153,7 @@ const DetalleCuenta = ({ rol, provinciaAsignada }) => {
     };
 
     fetchInformacionCompleta();
-  }, [id, isProvincial, provinciaUsuario, location.state]);
+  }, [id, isProvincial, provinciaUsuario, location.state, location.search]);
 
   if (loading) {
     return (
