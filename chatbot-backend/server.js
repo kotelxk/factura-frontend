@@ -47,7 +47,7 @@ function gruposDesdeDatos(datos, sesion) {
     clientes:clientes.filter(f=>claveProvincia(f.provincia)===clave)
   })).sort((a,b)=>a.provincia.localeCompare(b.provincia,'es'));
 }
-function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=30*60_000, log=console }) {
+function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=60*60_000, ttlAbsoluto=8*60*60_000, cookieSegura=false, log=console }) {
   const sesiones = new Map(), limites = new Map();
   const dummy = bcrypt.hashSync(randomBytes(24).toString('hex'),10);
   function limite(key,max,ms) {
@@ -57,14 +57,21 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
     if (v.n>=max || (!limites.has(key) && limites.size>=10000)) throw error(429,'Demasiadas solicitudes. Intenta más tarde.');
     v.n++; limites.set(key,v);
   }
+  const nombreCookie = 'sicoba_asistente';
   function token(req) {
-    return req.headers.authorization?.match(/^Bearer ([A-Za-z0-9_-]{43})$/)?.[1];
+    const valor = String(req.headers.cookie || '').split(';').map(v=>v.trim()).find(v=>v.startsWith(nombreCookie+'='))?.slice(nombreCookie.length+1);
+    return /^[A-Za-z0-9_-]{43}$/.test(valor||'') ? valor : null;
+  }
+  function cookie(res,valor,expirar=false) {
+    res.setHeader('Set-Cookie',nombreCookie+'='+valor+'; Path=/api/asistente; HttpOnly; SameSite=Strict'+
+      (cookieSegura?'; Secure':'')+(expirar?'; Max-Age=0':''));
   }
   async function autorizar(req) {
     const t=token(req), s=t && sesiones.get(t);
     if (!s || s.expira<=ahora()) { if(t)sesiones.delete(t); throw error(401,'Inicia sesión de nuevo.'); }
     const u=usuarioValido(await fuente.usuarios(),s.usuario);
     if (!u || huella(u.hash)!==s.hash) { sesiones.delete(t); throw error(401,'Inicia sesión de nuevo.'); }
+    s.expira=Math.min(ahora()+ttlSesion,s.limiteAbsoluto);
     return u.session;
   }
   return http.createServer(async (req,res)=>{
@@ -75,7 +82,8 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
     if(origin && origenes.includes(origin)) {
       res.setHeader('Access-Control-Allow-Origin',origin);
       res.setHeader('Vary','Origin');
-      res.setHeader('Access-Control-Allow-Headers','Authorization, Content-Type');
+      res.setHeader('Access-Control-Allow-Headers','Content-Type');
+      res.setHeader('Access-Control-Allow-Credentials','true');
       res.setHeader('Access-Control-Allow-Methods','GET, POST, OPTIONS');
     }
     const enviar=(status,obj)=>{res.statusCode=status;res.end(JSON.stringify(obj));};
@@ -95,12 +103,15 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         if(!u||!coincide)throw error(401,'Credenciales inválidas.');
         for (const [t,s] of sesiones) if(s.expira<=ahora())sesiones.delete(t);
         if(sesiones.size>=10000)throw error(503,'Intenta más tarde.');
+        const anterior=token(req);if(anterior)sesiones.delete(anterior);
         const t=randomBytes(32).toString('base64url');
-        sesiones.set(t,{usuario:u.session.usuario,hash:huella(u.hash),expira:ahora()+ttlSesion});
-        return enviar(200,{token:t,session:u.session});
+        sesiones.set(t,{usuario:u.session.usuario,hash:huella(u.hash),expira:ahora()+Math.min(ttlSesion,ttlAbsoluto),limiteAbsoluto:ahora()+ttlAbsoluto});
+        cookie(res,t);
+        return enviar(200,{session:u.session});
       }
       if (ruta==='/api/asistente/logout'&&req.method==='POST') {
         const t=token(req); if(t)sesiones.delete(t);
+        cookie(res,'',true);
         return enviar(200,{ok:true});
       }
       if (!['/api/asistente/contexto','/api/asistente/consulta'].includes(ruta)) throw error(404,'Ruta no disponible');
@@ -109,11 +120,12 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
       if(ruta==='/api/asistente/contexto'&&req.method==='GET') {
         const {datos,actualizadoEn}=await fuente.datos();
         const grupos=gruposDesdeDatos(datos,sesion);
-        return enviar(200,{rol:sesion.rol,provinciaAsignada:sesion.provinciaAsignada,
+        return enviar(200,{usuario:sesion.usuario,rol:sesion.rol,provinciaAsignada:sesion.provinciaAsignada,
           provincias:grupos.map(g=>g.provincia), pendientes:grupos.map(g=>({provincia:g.provincia,cantidad:g.facturas.filter(f=>f.estado.startsWith('Pendiente')).length})),actualizadoEn});
       }
       if(ruta==='/api/asistente/consulta'&&req.method==='POST') {
-        const {pregunta,provincia='',referencia=''}=await cuerpo(req);
+        const {pregunta,provincia='',referencia='',usuarioEsperado}=await cuerpo(req);
+        if(usuarioEsperado!==undefined && normal(usuarioEsperado)!==normal(sesion.usuario))throw error(401,'La sesión de SICOBA cambió. Vuelve a iniciar sesión.');
         if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>300||
           typeof provincia!=='string'||provincia.length>100||typeof referencia!=='string'||referencia.length>300)
           throw error(400,'Consulta inválida');
@@ -129,7 +141,7 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
       }
       throw error(405,'Método no permitido');
     } catch(e) {
-      if(!e.apiStatus)log.error('SICOBA asistente: error de origen o consulta', { tipo:e.name, codigo:e.code, http:e.response?.status, causa:e.cause?.code, enfriamiento:e.message==='Origen temporalmente no disponible' }); // Sin datos, tokens ni contraseñas.
+      if(!e.apiStatus)log.error('SICOBA asistente: error de origen o consulta', { tipo:e.name, codigo:e.code, http:e.response?.status, causa:e.cause?.code, motivoGoogle:e.response?.data?.error?.errors?.[0]?.reason || e.response?.data?.error?.status, enfriamiento:e.message==='Origen temporalmente no disponible' }); // Sin datos, tokens ni contraseñas.
       if(!res.headersSent)enviar(e.apiStatus||503,{error:e.apiStatus?e.message:'No fue posible consultar la fuente. Intenta nuevamente.'});
     }
   });
@@ -138,7 +150,7 @@ if(require.main===module){
   const fuente=desdeEntorno();
   const origenes=(process.env.SICOBA_ASISTENTE_ORIGENES||'http://localhost:3000,http://127.0.0.1:3000').split(',').map(s=>s.trim()).filter(Boolean);
   const puerto=Number(process.env.SICOBA_ASISTENTE_PORT||3101);
-  const servidor=crearServidor({fuente,origenes});
+  const servidor=crearServidor({fuente,origenes,cookieSegura:process.env.SICOBA_ASISTENTE_COOKIE_SECURE==='1'});
   servidor.requestTimeout=20_000;
   servidor.headersTimeout=10_000;
   servidor.listen(puerto,'127.0.0.1',()=>console.log('Asistente SICOBA escuchando en puerto '+puerto));

@@ -1,17 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FiMessageSquare, FiX, FiArrowUp, FiRotateCcw, FiArrowUpRight, FiFileText, FiUsers, FiCheckCircle, FiAlertTriangle, FiList } from 'react-icons/fi';
 import { provinciasDemo, responder, claveProvincia } from './responder';
-import { ASISTENTE_REAL, consultarContextoAsistente, consultarAsistente, tieneSesionAsistente, iniciarSesionAsistente } from '../../services/asistenteApi';
+import { ASISTENTE_REAL, consultarContextoAsistente, consultarAsistente } from '../../services/asistenteApi';
 import './asistente.css';
 
-export default function Asistente({ rol, provinciaAsignada, usuario, abiertoInicial = false }) {
+export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciarSesion, abiertoInicial = false }) {
   const [abierto, abrir] = useState(abiertoInicial);
   const [mensajes, cambiar] = useState([]);
   const [borrador, escribir] = useState('');
   const [actual, seleccionar] = useState('');
   const [contexto, setContexto] = useState(null);
   const [reconectar, setReconectar] = useState(false);
-  const [claveSesion, setClaveSesion] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [actualizado, setActualizado] = useState('');
@@ -38,25 +37,11 @@ export default function Asistente({ rol, provinciaAsignada, usuario, abiertoInic
     if (!ASISTENTE_REAL || !abierto) return;
     let activo=true;
     setError('');
-    if (!tieneSesionAsistente()) {setContexto(null);setReconectar(true);return;}
     setReconectar(false);
-    consultarContextoAsistente().then(r=>{if(activo){setContexto(r);setActualizado(r.actualizadoEn);}})
+    consultarContextoAsistente().then(r=>{if(activo){if(usuario && r.usuario && r.usuario.toLowerCase().trim()!==usuario.toLowerCase().trim()){setContexto(null);setReconectar(true);return;}setContexto(r);setActualizado(r.actualizadoEn);}})
       .catch(e=>{if(activo){setContexto(null);setError(e.message);if(e.status===401)setReconectar(true);}});
     return ()=>{activo=false;};
-  },[abierto]);
-
-  async function autenticar(e) {
-    e.preventDefault();
-    if (!usuario || !claveSesion || ocupado) return;
-    setOcupado(true);setError('');
-    try {
-      await iniciarSesionAsistente(usuario,claveSesion);
-      const r=await consultarContextoAsistente();
-      setContexto(r);setActualizado(r.actualizadoEn);setReconectar(false);
-      cambiar([]);seleccionar('');
-    } catch(e) {setError(e.message);}
-    finally {setClaveSesion('');setOcupado(false);}
-  }
+  },[abierto,usuario]);
 
   async function enviar(valor) {
     const pregunta = valor.trim();
@@ -67,7 +52,7 @@ export default function Asistente({ rol, provinciaAsignada, usuario, abiertoInic
       setOcupado(true);
       setError('');
       try {
-        const r=await consultarAsistente(pregunta,actual,referencia);
+        const r=await consultarAsistente(pregunta,actual,referencia,usuario);
         respuesta=r.respuesta;setActualizado(r.actualizadoEn);
       } catch(e) {setError(e.message);if(e.status===401){setReconectar(true);setContexto(null);cambiar([]);}return;}
       finally {setOcupado(false);}
@@ -83,7 +68,6 @@ export default function Asistente({ rol, provinciaAsignada, usuario, abiertoInic
   }
   function cerrar() {
     abrir(false);
-    setClaveSesion('');
     requestAnimationFrame(() => boton.current?.focus());
   }
   const sugerencias = [
@@ -117,13 +101,9 @@ export default function Asistente({ rol, provinciaAsignada, usuario, abiertoInic
       <div className="sc-contenido" ref={historial} role="log" aria-label="Conversación">
         {error && <div className="sc-alertas" role="alert">{error}</div>}
         {ASISTENTE_REAL && reconectar ? <div className="sc-reconexion">
-          <h2>Conectar asistente</h2>
-          <p>Confirma tu contraseña para acceder a los datos con los permisos de tu cuenta.</p>
-          <form className="sc-autenticar" onSubmit={autenticar}>
-            <label>Usuario <b>{usuario}</b></label>
-            <input type="password" aria-label="Contraseña de SICOBA" autoComplete="current-password" value={claveSesion} onChange={e=>setClaveSesion(e.target.value)} placeholder="Contraseña" required/>
-            <button type="submit" disabled={!claveSesion || ocupado}>{ocupado?'Conectando…':'Conectar'}</button>
-          </form>
+          <h2>Sesión del asistente no disponible</h2>
+          <p>Vuelve a iniciar sesión en SICOBA para habilitar el asistente con tu perfil.</p>
+          <button type="button" className="sc-opcion" onClick={onReiniciarSesion}>Volver al inicio de sesión <FiArrowUpRight/></button>
         </div> : ASISTENTE_REAL && !contexto ? <p>{error ? 'Cierra y vuelve a abrir el asistente para reintentar.' : 'Consultando datos de SICOBA…'}</p> : !datos.length ? <p>{ASISTENTE_REAL ? 'No hay provincias disponibles.' : 'No hay datos ficticios para tu provincia.'}</p> : !mensajes.length ? <>
           <h2>¿Qué quieres consultar?</h2>
           <p>{ASISTENTE_REAL ? (actualizado ? 'Datos consultados: ' + new Date(actualizado).toLocaleString('es-CL') : 'Datos de SICOBA') : 'Recepción · Septiembre a noviembre de 2026'}</p>

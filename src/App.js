@@ -252,7 +252,7 @@ function App() {
         </Routes>
         {isAuthenticated && (ASISTENTE_REAL || process.env.NODE_ENV === 'development') && (
           <Asistente key={JSON.stringify([usuario, rol, provinciaAsignada])}
-            rol={rol} provinciaAsignada={provinciaAsignada} usuario={usuario} />
+            rol={rol} provinciaAsignada={provinciaAsignada} usuario={usuario} onReiniciarSesion={handleLogout} />
         )}
       </div>
     </Router>
