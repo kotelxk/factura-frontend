@@ -57,3 +57,34 @@ test('PDF, enlaces internos y exportación segura',()=>{
   expect(generarCsv([['=1+1','coma; y "comillas"']])).toContain("\"'=1+1\";\"coma; y \"\"comillas\"\"\"");
   expect(responder('Exporta un informe de pendientes',grupos).exportar).toBe(true);
 });
+test('conteos devuelven solo el total y permiten recuperar el listado con el mismo criterio',()=>{
+  const r=responder('¿Cuántas facturas tiene Agua Demo?',grupos);
+  expect(r.texto).toContain('5 facturas');
+  expect(r.filas).toBeUndefined();
+  expect(responder(r.seguimientoConsulta.consulta,grupos).filas).toHaveLength(5);
+  const todas=responder('¿Cuántas facturas hay?',grupos);
+  expect(responder(todas.seguimientoConsulta.consulta,grupos).filas).toHaveLength(6);
+  const local=provinciasDemo('PROVINCIAL','Quillota');
+  expect(responder('Cuántas facturas tiene Agua Demo en Valparaíso',local).texto).toMatch(/no está disponible/);
+  expect(responder('Cuántas facturas tiene Empresa inexistente',grupos).texto).toMatch(/No reconocí/);
+});
+test('ranking de usuarios y mayor monto pagado no confunden cuentas con pagos',()=>{
+  const r=responder('Cuál era el usuario que más ha registrado',grupos);
+  expect(r.texto).toContain('demo2');
+  expect(r.texto).toContain('3 registros');
+  expect(r.filas).toBeUndefined();
+  expect(responder(r.seguimientoConsulta.consulta,grupos).filas).toHaveLength(3);
+  const pago=responder('Cuál es el mayor pago de un documento',grupos);
+  expect(pago.texto).toContain('$20.000');
+  expect(pago.texto).toContain('factura 003');
+  const local=responder('Cuál es el mayor pago de un documento',provinciasDemo('PROVINCIAL','Quillota'));
+  expect(local.texto).not.toMatch(/003|Valparaíso/);
+});
+test('el informe de usuarios genera CSV con columnas de actividad, sin credenciales',()=>{
+  const r=responder('Exporta informe de usuarios',grupos);
+  expect(r.exportar).toBe(true);
+  expect(r.csv.columnas).toEqual(['Usuario','Registro de cuentas','Envío a firma','Envío a pago','Registro de pago']);
+  expect(r.csv.filas).toContainEqual(['demo2',3,1,1,2]);
+  expect(generarCsv(r.csv.filas,r.csv.columnas)).toContain('"demo2";"3";"1";"1";"2"');
+  expect(JSON.stringify(r.csv)).not.toMatch(/contraseña|password|hash/i);
+});

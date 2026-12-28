@@ -1,9 +1,25 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { FiMessageSquare, FiX, FiArrowUp, FiRotateCcw, FiArrowUpRight, FiFileText, FiUsers, FiCheckCircle, FiAlertTriangle, FiList } from 'react-icons/fi';
+import { FiMessageSquare, FiX, FiArrowUp, FiRotateCcw, FiArrowUpRight, FiCheckCircle, FiAlertTriangle } from 'react-icons/fi';
 import { provinciasDemo, responder, claveProvincia } from './responder';
 import { ASISTENTE_REAL, consultarContextoAsistente, consultarAsistente } from '../../services/asistenteApi';
 import './asistente.css';
 import { enlaceAccion, descargarCsv } from './acciones';
+
+function ListaResultados({respuesta}) {
+  const [limite,setLimite]=useState(6);
+  const filas=respuesta.filas||[];
+  if(!filas.length)return null;
+  const total=respuesta.totalFilas||filas.length;
+  return <>
+    <dl>{filas.slice(0,limite).map(([k,v,accion],j)=><div key={j}>
+      <dt>{ASISTENTE_REAL&&enlaceAccion(accion)?<a className="sc-enlace" href={enlaceAccion(accion)}>{k}</a>:k}</dt><dd>{v}</dd>
+    </div>)}</dl>
+    {total>6&&<span className="sc-resultados">Mostrando {Math.min(limite,filas.length)} de {total} resultados.</span>}
+    {filas.length>limite&&<button type="button" className="sc-accion" onClick={()=>setLimite(n=>n+20)}>Ver más resultados</button>}
+    {total>filas.length&&<span className="sc-resultados">Para descargar más resultados, solicita un informe de esta consulta.</span>}
+    <button type="button" className="sc-accion" onClick={()=>respuesta.csv?descargarCsv(respuesta.csv.filas,respuesta.csv.columnas,'sicoba-informe-usuarios.csv'):descargarCsv(filas)}>{respuesta.exportar?'Descargar informe (CSV)':'Exportar '+filas.length+' resultados (CSV)'}</button>
+  </>;
+}
 
 export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciarSesion, abiertoInicial = false }) {
   const [abierto, abrir] = useState(abiertoInicial);
@@ -27,7 +43,6 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
   const pendientes = ASISTENTE_REAL ? (contexto?.pendientes || []).filter(p=>!actual||p.provincia===actual).reduce((s,p)=>s+p.cantidad,0)
     : facturas.filter(f => f.estado.startsWith('Pendiente')).length;
   const totalPendientes = ASISTENTE_REAL ? (contexto?.pendientes || []).reduce((s,p)=>s+p.cantidad,0) : pendientes;
-  const ejemplo = facturas.find(f => f.estado === 'Pendiente de registro de pago') || facturas[0];
 
   useEffect(() => {
     if (abierto) {
@@ -53,20 +68,23 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
     return ()=>{activo=false;clearInterval(periodicidad);};
   },[abierto,usuario]);
 
-  async function enviar(valor) {
+  async function enviar(valor, consultaForzada) {
     const pregunta = valor.trim();
     if (!pregunta || ocupado) return;
+    const ultima=mensajes[mensajes.length-1]?.respuesta?.seguimientoConsulta;
+    const afirmacion=/^(?:si|sí|dale|muestram(e|elas|elos)|verlas|verlos|ver resultados|ver ranking completo|si,? (?:muestra|ver|muestrame)(?: las| los| resultados)?)\s*[.!?]?$/i.test(pregunta);
+    const consulta=consultaForzada||(afirmacion&&ultima?ultima.consulta:pregunta);
     const referencia = [...mensajes].reverse().find(m => m.respuesta.referencia)?.respuesta.referencia;
     let respuesta;
     if (ASISTENTE_REAL) {
       setOcupado(true);
       setError('');
       try {
-        const r=await consultarAsistente(pregunta,actual,referencia,usuario);
+        const r=await consultarAsistente(consulta,actual,referencia,usuario);
         respuesta=r.respuesta;setActualizado(r.actualizadoEn);
       } catch(e) {setError(e.message);if(e.status===401){setReconectar(true);setContexto(null);cambiar([]);}return;}
       finally {setOcupado(false);}
-    } else respuesta = responder(pregunta, alcance, claveProvincia(actual), referencia);
+    } else respuesta = responder(consulta, alcance, claveProvincia(actual), referencia);
     if (puedeFiltrar && respuesta.provincia) seleccionar(respuesta.provincia);
     cambiar(prev => [...prev, { pregunta, respuesta }].slice(-30));
     escribir('');
@@ -80,14 +98,6 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
     abrir(false);
     requestAnimationFrame(() => boton.current?.focus());
   }
-  const sugerencias = [
-    [FiFileText, ASISTENTE_REAL ? 'Facturas pendientes de envío a firma' : '¿En qué estado está la factura ' + (ejemplo?.documento || '') + '?'],
-    [FiList, '¿Qué trámites están pendientes?'],
-    [FiUsers, '¿Quién ingresó las facturas?'],
-    [FiCheckCircle, 'Resumen de facturas'],
-    [FiFileText, 'Facturas pendientes más antiguas'],
-    [FiList, 'Tiempos de tramitación']
-  ];
   if (!abierto) return <button type="button" ref={boton} className="sc-abrir" aria-label="Abrir asistente SICOBA" onClick={() => abrir(true)}>
     <FiMessageSquare size={25} />
     {ASISTENTE_REAL && contexto && totalPendientes>0 && <span className="sc-contador" title={totalPendientes+' facturas con etapas pendientes'}>{totalPendientes>99?'99+':totalPendientes}</span>}
@@ -126,10 +136,6 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
               {pendientes} facturas con etapas por completar</span>
             <FiArrowUpRight size={18}/>
           </button>}
-          {sugerencias.map(([Icono, frase]) =>
-            <button type="button" className="sc-opcion" key={frase} disabled={ocupado} onClick={() => enviar(frase)}>
-              <Icono size={18}/><span>{frase}</span><FiArrowUpRight size={16}/>
-            </button>)}
         </> : mensajes.map(({ pregunta, respuesta }, i) => <div key={i} className="sc-turno">
           <div className="sc-pregunta">{pregunta}</div>
           <div className="sc-respuesta">{respuesta.texto}
@@ -140,22 +146,14 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
                 <span><b>{nombre}</b><small>{hecho ? [usuario, fecha].filter(Boolean).join(' · ') : 'Sin fecha registrada'}</small></span>
               </li>)}</ol>}
             {respuesta.alertas?.length > 0 && <div className="sc-alertas"><FiAlertTriangle/><span>{respuesta.alertas.join('. ')}.</span></div>}
-            {respuesta.totalFilas && <small>Mostrando {respuesta.filas.length} de {respuesta.totalFilas} resultados.</small>}
-            {respuesta.filas && <dl>{respuesta.filas.slice(0,100).map(([k,v,accion], j) =>
-              <div key={j}><dt>{ASISTENTE_REAL && enlaceAccion(accion) ? <a className="sc-enlace" href={enlaceAccion(accion)}>{k}</a> : k}</dt><dd>{v}</dd></div>)}</dl>}
-            {respuesta.filas?.length > 100 && <small>Vista previa: 100 de {respuesta.filas.length} filas disponibles para exportar.</small>}
+            {respuesta.filas&&<ListaResultados respuesta={respuesta}/>}
+            {i===mensajes.length-1&&respuesta.seguimientoConsulta&&<button type="button" className="sc-seguimiento" disabled={ocupado} onClick={()=>enviar(respuesta.seguimientoConsulta.label,respuesta.seguimientoConsulta.consulta)}>{respuesta.seguimientoConsulta.label}<FiArrowUpRight size={14}/></button>}
             {respuesta.nota && <p className="sc-nota">{respuesta.nota}</p>}
             {ASISTENTE_REAL && respuesta.acciones?.map((a,j)=>enlaceAccion(a) && <a key={j} className="sc-accion" href={enlaceAccion(a)}>{a.label} <FiArrowUpRight/></a>)}
-            {respuesta.filas?.length > 0 && <button type="button" className="sc-accion" onClick={()=>descargarCsv(respuesta.filas)}>Exportar {respuesta.filas.length} resultados (CSV)</button>}
           </div>
         </div>)}
       </div>
       {datos.length > 0 && <footer>
-        <div className="sc-rapidas">
-          <button type="button" disabled={ocupado} onClick={() => enviar('Facturas')}>Facturas</button>
-          {['Pendientes','Resumen','Funcionarios','Clientes','Empresas','Inconsistencias','Tiempos','PDF',...(puedeFiltrar?['Comparar provincias']:[])].map(t =>
-            <button type="button" key={t} disabled={ocupado} onClick={() => enviar(t)}>{t}</button>)}
-        </div>
         <form onSubmit={e => { e.preventDefault(); enviar(borrador); }}>
           <input ref={entrada} aria-label="Escribe tu consulta" placeholder="Pregunta o busca una factura…" maxLength={300}
             autoComplete="off" value={borrador} onChange={e => escribir(e.target.value)}/>

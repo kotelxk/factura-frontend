@@ -9,6 +9,25 @@ const limpiar = s => normalizar(s).replace(/^¿/,'').replace(/[?.!]+$/,'').repla
 const escapar = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const contieneNombre = (texto,nombre) => nombre && new RegExp('(^|[^\\p{L}\\p{N}])'+escapar(nombre)+'(?=$|[^\\p{L}\\p{N}])','u').test(texto);
 const nombresUnicos = nombres => [...new Map(nombres.filter(Boolean).map(n=>[normalizar(n),n])).values()].sort((a,b)=>b.length-a.length);
+const camposActividad = [['registro','Registro de cuentas'],['firma','Envío a firma'],['envioPago','Envío a pago'],['registroPago','Registro de pago']];
+const usuarioIdentificado = u => Boolean(u && !/^null$/i.test(String(u).trim()) && String(u).trim());
+function actividadUsuarios(facturas) {
+  const mapa=new Map(), faltantes=Object.fromEntries(camposActividad.map(([k])=>[k,0]));
+  for(const f of facturas) for(const [campo] of camposActividad){
+    const usuario=String(f[campo]??'').trim();
+    if(!usuarioIdentificado(usuario)){faltantes[campo]++;continue;}
+    const clave=normalizar(usuario);
+    if(!mapa.has(clave))mapa.set(clave,{usuario,registro:0,firma:0,envioPago:0,registroPago:0});
+    mapa.get(clave)[campo]++;
+  }
+  return {usuarios:[...mapa.values()],faltantes};
+}
+function campoActividad(texto){
+  if(/\bfirma\b/.test(texto))return 'firma';
+  if(/\benvi\w*\s+(?:a |de )?pago\b/.test(texto))return 'envioPago';
+  if(/\b(?:pago|pagos)\b/.test(texto))return 'registroPago';
+  return 'registro';
+}
 
 function detalle(f) {
   const link=enlaceFactura(f);
@@ -78,11 +97,15 @@ function ayudaUso(texto){
 // Consultas de solo lectura. La interfaz envía preguntas; estas operaciones se ejecutan con grupos ya autorizados.
 function responderDatos(pregunta, disponibles, anterior, referenciaAnterior, provinciasConocidas=disponibles, opciones={}) {
   let texto=limpiar(pregunta);
+  const mostrarDetalle=texto.startsWith('ver listado de: ');
+  if(mostrarDetalle)texto=limpiar(texto.slice('ver listado de: '.length));
+  const soloConteo=/\b(?:cuant[oa]s|cantidad de|numero de (?:facturas|cuentas|clientes|empresas)|total de (?:facturas|cuentas|clientes|empresas))\b/.test(texto);
+  const mayorPago=/\b(?:mayor|mas alto|mas alta|maximo|maxima|mas grande)\b/.test(texto)&&/\b(?:pago|pagado|pagada|pagados|pagadas)\b/.test(texto)&&!/\b(?:usuario|funcionario|quien|provincia|empresa) (?:que |con )?(?:mas|mayor)\b/.test(texto);
   const ayuda={texto:'Puedo consultar estados, empresas, clientes, funcionarios, tiempos, documentos PDF y trámites pendientes. Prueba una pregunta de ejemplo.'};
   if(/^(?:por favor )?(?:borra\w*|elimina\w*|actualiza\w*|modifica\w*|crea\w*|registra|agrega\w*)\b/.test(texto))
     return {texto:'Solo puedo consultar datos. No se realizó ningún cambio.'};
   if(!disponibles.length)return {texto:'No hay datos disponibles para tu provincia.'};
-  if(/\b(?:montos|cuanto dinero|cuanto se ha facturado|monto total|saldo|meses faltan|meses sin registros)\b/.test(texto))
+  if(/\b(?:montos|cuanto dinero|cuanto se ha facturado|monto total|saldo|meses faltan|meses sin registros)\b/.test(texto)&&!mayorPago)
     return {texto:'Esa consulta está reservada para una fase posterior del asistente.'};
   const guia=ayudaUso(texto);if(guia)return guia;
   const exportar=/^(?:genera(?:me)?|exporta|descarga)\s+(?:un\s+)?(?:informe|reporte|csv)(?:\s+de\s+|\s+con\s+|\s+)?/.test(texto);
@@ -132,8 +155,27 @@ function responderDatos(pregunta, disponibles, anterior, referenciaAnterior, pro
     provincia:indicada,texto:titulo+' · '+lugar+(etiquetaFiltro?' · '+etiquetaFiltro:''),
     filas,...(exportar?{exportar:true}:{}),...extra
   });
+  const seguimientoListado=()=>pregunta.length<=280?{consulta:'Ver listado de: '+pregunta,label:'Ver resultados'}:null;
+  const listado=(titulo,filas,extra={})=>{
+    if(soloConteo&&!exportar&&!mostrarDetalle){
+      const siguiente=filas.length?seguimientoListado():null;
+      return {provincia:indicada,texto:(empresa?empresa+': ':'')+titulo+' · '+lugar+(periodo.etiqueta?' · '+periodo.etiqueta:'')+(cliente?' · Cliente '+cliente:'')+'.'+(siguiente?' ¿Quieres ver los resultados?':''),...extra,
+        ...(siguiente?{seguimientoConsulta:siguiente}:{} )};
+    }
+    return resultado(titulo,filas,extra);
+  };
   const accionSegura=f=>todasFacturas.filter(x=>claveFactura(x)===claveFactura(f)).length===1?enlaceFactura(f):null;
   const fila=(f,valor)=>[nombreFactura(f,todas),valor,...(accionSegura(f)?[accionSegura(f)]:[])];
+  if(mayorPago&&!num){
+    const validas=facturas.filter(f=>Number.isSafeInteger(f.pagado)&&f.pagado>0);
+    if(!validas.length)return {texto:'No encontré un monto pagado positivo y válido en los registros de la selección.'};
+    const maximo=Math.max(...validas.map(f=>f.pagado));
+    const empatadas=validas.filter(f=>f.pagado===maximo);
+    const moneda=new Intl.NumberFormat('es-CL',{style:'currency',currency:'CLP',maximumFractionDigits:0}).format(maximo);
+    const f=empatadas[0];
+    const titulo=empatadas.length===1?'El mayor pago registrado es '+moneda+' CLP, correspondiente a la factura '+f.documento+' de '+f.empresa+' ('+f.provincia+').':'El mayor pago registrado es '+moneda+' CLP. Hay '+empatadas.length+' registros con ese importe.';
+    return resultado(titulo,empatadas.map(x=>fila(x,moneda+(x.fechaPago?' · '+x.fechaPago:' · Sin fecha de pago'))),{nota:'Se utiliza la columna Monto pagado, no Monto total ni Monto registrado. Se excluyen importes vacíos, cero o inválidos; el monto registrado no acredita por sí solo el pago.'});
+  }
   const seguimiento=/^(que (le )?falta|en que estado (esta|va)|quien (la )?(registro|envio a firma|envio a pago|registro el pago)|tiene (un )?pago registrado|cual es (su|el) (estado|siguiente paso))$/.test(consulta);
   if(num||seguimiento){
     const candidatos=num?filtrarFacturas(facturas,{documento:num}):facturas.filter(f=>referencia(f)===referenciaAnterior);
@@ -165,23 +207,39 @@ function responderDatos(pregunta, disponibles, anterior, referenciaAnterior, pro
     const fecha=opciones.fechaConsulta||fechaChile();
     const t=pendientesOrdenados(facturas,fecha,{estado,dias:umbral?Number(umbral[2]):undefined,estricto:umbral?.[1]==='mas de'});
     const filas=t.resultados.map(({factura:f,espera})=>fila(f,espera.dias+' días desde '+espera.etapaAnterior.toLowerCase()+' ('+espera.desde+') · '+f.estado));
-    return resultado(filas.length+' trámites pendientes por antigüedad',filas,{nota:'Cálculo al '+fecha+' en días calendario. '+t.sinFecha+' pendientes sin fecha de referencia válida. No se presupone un plazo de atraso.'});
+    return listado(filas.length+' trámites pendientes por antigüedad',filas,{nota:'Cálculo al '+fecha+' en días calendario. '+t.sinFecha+' pendientes sin fecha de referencia válida. No se presupone un plazo de atraso.'});
   }
   if(/\b(?:pdf|documentos adjuntos|boletas adjuntas)\b/.test(consulta)){
     const sinPdf=/\bsin (?:un )?pdf\b/.test(consulta);
     const nombrePdf=consulta.match(/\bpdf\s+(?:llamado|por nombre|nombre|que contenga)\s+(.+)$/)?.[1]?.trim();
     if(nombrePdf && nombrePdf.length<3)return {texto:'Indica al menos tres caracteres del nombre del PDF.'};
     const conPdf=facturas.filter(f=>(sinPdf?!f.tienePdf:f.tienePdf)&&(!nombrePdf||normalizar(f.pdfNombre).includes(nombrePdf)));
-    return resultado(conPdf.length+(sinPdf?' facturas sin ID de PDF registrado':' facturas con PDF registrado'),conPdf.map(f=>fila(f,sinPdf?'Sin ID de PDF':f.pdfNombre||'PDF asociado')),
+    return listado(conPdf.length+(sinPdf?' facturas sin ID de PDF registrado':' facturas con PDF registrado'),conPdf.map(f=>fila(f,sinPdf?'Sin ID de PDF':f.pdfNombre||'PDF asociado')),
       {nota:'La asociación viene del Sheet. Puedes abrir la ficha para revisar el archivo en SICOBA.'});
   }
-  if(/\b(?:resumen por funcionarios?|conteo por funcionarios?|cuantas facturas (?:ingreso|registro) cada funcionario|quienes ingresaron mas facturas)\b/.test(consulta)){
-    const campo=/\bfirma\b/.test(consulta)?'firma':/\benvio a pago\b/.test(consulta)?'envioPago':/\b(?:pago|pagos)\b/.test(consulta)?'registroPago':'registro';
-    const agrupados=new Map();
-    for(const f of facturas){const u=responsable(f[campo]);agrupados.set(u,(agrupados.get(u)||0)+1);}
-    const etiquetas={registro:'Registro de cuentas',firma:'Envío a firma',envioPago:'Envío a pago',registroPago:'Registro de pago'};
-    const filas=[...agrupados.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([u,n])=>[u,String(n)]);
-    return resultado(etiquetas[campo]+' · registros por funcionario',filas,{nota:'Conteo de filas con responsable registrado, no medición de productividad. El usuario de ingreso no tiene una fecha de digitación asociada.'});
+  const rankingUsuarios=/\b(?:usuario|funcionario|quien|quienes|persona)\b/.test(consulta)&&/\b(?:mas|mayor|menos)\b/.test(consulta)&&/\b(?:registr\w*|ingres\w*|envi\w*|facturas|cuentas|pagos)\b/.test(consulta);
+  const informeUsuarios=exportar&&/\b(?:usuarios?|funcionarios?)\b/.test(consulta);
+  const resumenUsuarios=/\b(?:resumen por (?:funcionarios?|usuarios?)|conteo por (?:funcionarios?|usuarios?)|cuantas facturas (?:ingreso|registro) cada (?:funcionario|usuario))\b/.test(consulta);
+  if(rankingUsuarios||informeUsuarios||resumenUsuarios){
+    const campo=campoActividad(consulta), etiqueta=camposActividad.find(([k])=>k===campo)[1];
+    if(/\b(?:este mes|esta semana|este ano|hoy|ayer|ultim\w* \d+ dias)\b/.test(consulta))return {texto:'Indica un período de recepción (mes y año). No se conoce la fecha exacta de digitación de las cuentas.'};
+    const {usuarios,faltantes}=actividadUsuarios(facturas);
+    if(informeUsuarios){
+      const orden=usuarios.sort((a,b)=>b.registro-a.registro||a.usuario.localeCompare(b.usuario,'es'));
+      return resultado('Informe de actividad por usuario · '+orden.length+' usuarios con actividad',orden.map(u=>[u.usuario,'Cuentas: '+u.registro+' · Firma: '+u.firma+' · Envío a pago: '+u.envioPago+' · Registro de pago: '+u.registroPago]),{
+        csv:{columnas:['Usuario',...camposActividad.map(([,label])=>label)],filas:orden.map(u=>[u.usuario,...camposActividad.map(([k])=>u[k])])},
+        nota:'El informe cuenta responsables registrados por etapa en las facturas visibles. No incluye contraseñas, datos de acceso ni usuarios sin actividad registrada.'});
+    }
+    const orden=usuarios.filter(u=>u[campo]>0).sort((a,b)=>(/\bmenos\b/.test(consulta)?a[campo]-b[campo]:b[campo]-a[campo])||a.usuario.localeCompare(b.usuario,'es'));
+    if(!orden.length)return {texto:'No hay responsables identificados para esta etapa en los registros seleccionados.'};
+    const nota=etiqueta+'. '+faltantes[campo]+' filas sin responsable identificado. Se cuentan registros, no productividad.'+(campo==='registro'?' La fecha exacta de digitación no está disponible.':'');
+    const filas=orden.map(u=>[u.usuario,String(u[campo])]);
+    if(rankingUsuarios&&!mostrarDetalle&&!exportar){
+      const mejores=orden.filter(u=>u[campo]===orden[0][campo]);
+      return {provincia:indicada,texto:(mejores.length===1?'El usuario '+mejores[0].usuario:'Empate entre '+mejores.map(u=>u.usuario).join(', '))+' tiene '+orden[0][campo]+' registros de '+etiqueta.toLowerCase().replace(/^registro de /,'')+' en la selección'+(etiquetaFiltro?' ('+etiquetaFiltro+')':'')+'.',nota,
+        ...(seguimientoListado()?{seguimientoConsulta:{...seguimientoListado(),label:'Ver ranking completo'}}:{})};
+    }
+    return resultado(etiqueta+' · registros por funcionario',filas,{nota});
   }
   if(/^(?:resumen(?: de (?:facturas|gestion))?|estado de (?:las )?facturas|como va (?:la )?gestion|como va mi provincia)\b/.test(consulta))
     return resultado('Resumen de tramitación · '+facturas.length+' facturas',resumenTramitacion(facturas).map(([k,v])=>[k,String(v)]));
@@ -195,7 +253,7 @@ function responderDatos(pregunta, disponibles, anterior, referenciaAnterior, pro
   const pendiente=/\b(pendientes?|faltan?|por (?:enviar|registrar)|sin (?:envio|pago|registrar pago))\b/.test(consulta);
   if(pendiente){
     const filas=facturas.filter(f=>estado?f.estado===estado:esPendiente(f));
-    return resultado((estado||'Trámites pendientes')+' · '+filas.length+' facturas',filas.map(f=>fila(f,f.estado)));
+    return listado((estado||'Trámites pendientes')+' · '+filas.length+' facturas',filas.map(f=>fila(f,f.estado)));
   }
   if(/^(empresas|que empresas hay|ver empresas)$/.test(consulta))
     return resultado('Empresas',empresas.map(e=>[e.empresa+(todas?' · '+e.provincia:''),e.servicio]));
@@ -215,13 +273,13 @@ function responderDatos(pregunta, disponibles, anterior, referenciaAnterior, pro
     else if(/pago/.test(consulta)){campo='registroPago';titulo='Registro de pago';}
     return resultado(titulo,facturas.map(f=>fila(f,responsable(f[campo]))),campo==='registro'?{nota:'El usuario corresponde al registro de la cuenta. SICOBA no guarda la fecha exacta de digitación; los períodos de recepción no indican cuándo se ingresó.'}:{});
   }
-  if(/\b(?:facturas|cuentas)\b/.test(consulta)&&(/^(?:cuantas|facturas|cuentas|que facturas|buscar|busca|muestra|ver|muestrame)\b/.test(consulta)||etiquetaFiltro)){
+  if(/\b(?:facturas|cuentas)\b/.test(consulta)&&(/^(?:cuantas|cantidad de|numero de|total de|facturas|cuentas|que facturas|buscar|busca|muestra|ver|muestrame)\b/.test(consulta)||etiquetaFiltro)){
     // No contesta con todas las cuentas si se indicó un filtro de empresa desconocido.
-    if(!empresa&&!cliente&&!periodo.etiqueta&&/\b(?:de (?:la empresa )?|empresa )\S/.test(consulta)&&!indicada)
+    if(!empresa&&!cliente&&!periodo.etiqueta&&/\b(?:de (?:la empresa )?|empresa |tiene )\S/.test(consulta)&&!indicada)
       return {texto:'No reconocí la empresa o filtro indicado. Prueba con el nombre exacto de la empresa, el cliente o una fecha de recepción.'};
     const pagadas=/\b(?:pago registrado|pagadas|pagados)\b/.test(consulta);
     const lista=pagadas?facturas.filter(f=>f.estado===estados[3]):facturas;
-    return resultado(lista.length+(pagadas?' facturas con pago registrado':' facturas registradas'),lista.map(f=>fila(f,f.estado)),pagadas?{nota:'Se considera que el pago está registrado por sus fechas; no certifica que el monto esté totalmente pagado.'}:{});
+    return listado(lista.length+(pagadas?' facturas con pago registrado':' facturas registradas'),lista.map(f=>fila(f,f.estado)),pagadas?{nota:'Se considera que el pago está registrado por sus fechas; no certifica que el monto esté totalmente pagado.'}:{});
   }
   if(/^(?:ir al historial|abre historial|historial de cuentas)$/.test(consulta))return {texto:'Abre el historial de cuentas de SICOBA.',acciones:[ruta('historial-cuentas','Ir al historial')]};
   return ayuda;

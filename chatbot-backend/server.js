@@ -152,6 +152,7 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         const respuesta=responderDatos(pregunta,alcance,claveProvincia(provincia),referencia,provinciasConocidas,{fechaConsulta:fechaChile(ahora())});
         const maxFilas=respuesta.exportar?1000:100;
         if(respuesta.filas?.length>maxFilas){respuesta.totalFilas=respuesta.filas.length;respuesta.filas=respuesta.filas.slice(0,maxFilas);}
+        if(respuesta.csv?.filas?.length>maxFilas)respuesta.csv.filas=respuesta.csv.filas.slice(0,maxFilas);
         return enviar(200,{respuesta,actualizadoEn});
       }
       throw error(405,'Método no permitido');

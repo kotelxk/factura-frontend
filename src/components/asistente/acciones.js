@@ -8,16 +8,17 @@ export function enlaceAccion(a) {
   q.set('documento',a.documento);
   return '/detalle-cuenta/'+encodeURIComponent(a.documento)+'?'+q.toString();
 }
-export function generarCsv(filas) {
+export function generarCsv(filas, columnas) {
   const celda = valor => {
     let s=String(valor??'');
     if(/^\s*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;
     return '"'+s.replace(/"/g,'""')+'"';
   };
-  return '\uFEFF'+[['Registro','Resultado'],...filas.map(([a,b])=>[a,b])].map(f=>f.map(celda).join(';')).join('\r\n');
+  const encabezados=columnas||['Registro','Resultado'];
+  return '\uFEFF'+[encabezados,...filas.map(f=>f.slice(0,encabezados.length))].map(f=>f.map(celda).join(';')).join('\r\n');
 }
-export function descargarCsv(filas) {
-  const url=URL.createObjectURL(new Blob([generarCsv(filas)],{type:'text/csv;charset=utf-8'}));
-  const a=document.createElement('a');a.href=url;a.download='sicoba-consulta.csv';a.click();
+export function descargarCsv(filas, columnas, nombre='sicoba-consulta.csv') {
+  const url=URL.createObjectURL(new Blob([generarCsv(filas,columnas)],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=nombre;a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
