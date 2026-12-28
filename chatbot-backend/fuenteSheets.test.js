@@ -40,3 +40,9 @@ test('normaliza fechas chilenas sin interpretar el mes de emisión como fecha de
  assert.equal(f['Mes de emisión'],'Noviembre');
  assert.equal(f['Fecha de pago'],'');
 });
+
+test('acepta la tabla de usuarios real sin una columna ID',()=>{
+ const [u]=filasDesdeValores('usuarios',[['Usuario','Contraseña','Rol','Provincia asignada'],['demo','hash','PROVINCIAL','Quillota']]);
+ assert.equal(u.Usuario,'demo');
+ assert.equal(u.ID,undefined);
+});

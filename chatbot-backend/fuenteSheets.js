@@ -5,7 +5,7 @@ const cabeceras = {
   facturas: ['Número de documento','Provincia','Nombre de empresa','Número de cliente','Fecha de recepción','Mes de emisión','Fecha de envío de firma','Fecha de envío de pago','Fecha de pago','Usuario registro cuenta','Usuario de envío de firma','Usuario de envío de pago','Usuario registro pago','Monto total','Monto pagado'],
   empresas: ['Empresa','Provincias','Tipo de servicio'],
   clientes: ['Empresa','Provincia','Cliente asociado','Direccion'],
-  usuarios: ['ID','Usuario','Contraseña','Rol','Provincia asignada']
+  usuarios: ['Usuario','Contraseña','Rol','Provincia asignada']
 };
 const clave = x => String(x ?? '').normalize('NFD').replace(/\p{M}/gu,'').replace(/^\uFEFF/,'').trim().toLowerCase().replace(/\s+/g,' ');
 const fechas = new Set(['Fecha de recepción','Fecha de envío de firma','Fecha de envío de pago','Fecha de pago']);
@@ -30,6 +30,7 @@ function filasDesdeValores(tabla, values) {
     if (!indices.has(clave(h))) throw new Error('Falta columna en ' + tabla + ': ' + h);
     return [h,indices.get(clave(h))];
   });
+  if (tabla === 'usuarios' && indices.has(clave('ID'))) columnas.push(['ID',indices.get(clave('ID'))]);
   return values.slice(1).filter(f => Array.isArray(f) && f.some(v => String(v ?? '').trim()))
     .map(f => Object.fromEntries(columnas.map(([h,i]) => [h, fechas.has(h) ? normalizarFecha(f[i]) : String(f[i] ?? '').trim()])));
 }
