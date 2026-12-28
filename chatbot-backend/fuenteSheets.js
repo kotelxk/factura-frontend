@@ -95,7 +95,7 @@ function desdeEntorno(env = process.env) {
   const auth = new GoogleAuth({ scopes:[READONLY] });
   return crearFuenteSheets({ config, solicitar: async url => {
     const client = await auth.getClient();
-    const r = await client.request({ url, method:'GET', timeout:15_000, retry:false });
+    const r = await client.request({ url, method:'GET', timeout:12_000, retry:true, retryConfig:{retry:1,noResponseRetries:1,retryDelay:400} });
     return r.data;
   } });
 }

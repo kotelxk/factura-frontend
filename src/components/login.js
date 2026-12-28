@@ -55,11 +55,17 @@ const Login = ({ onLogin }) => {
       setSnackbarOpen(true);
 
       if (ASISTENTE_REAL) {
-        const sessionData = await iniciarSesionAsistente(usuario.trim(), contrasena);
-        localStorage.setItem('session', JSON.stringify(sessionData));
-        onLogin?.(sessionData);
-        navigate('/bienvenida');
-        return;
+        try {
+          const sessionData = await iniciarSesionAsistente(usuario.trim(), contrasena);
+          localStorage.setItem('session', JSON.stringify(sessionData));
+          onLogin?.(sessionData);
+          navigate('/bienvenida');
+          return;
+        } catch (error) {
+          // Si el servicio de consultas está caído, conserva el acceso normal a SICOBA.
+          // El token del asistente jamás se crea a partir de este login alternativo.
+          if (!(error.status >= 500 || error.status === 429)) throw error;
+        }
       }
       const resultados = await buscarUsuarioPorNombre(usuario.trim());
 
@@ -111,7 +117,7 @@ const Login = ({ onLogin }) => {
       }, 700);
     } catch (error) {
       console.error('Error al iniciar sesión:', error);
-      setSnackbarMessage('Ocurrió un error al iniciar sesión.');
+      setSnackbarMessage(ASISTENTE_REAL && error.status === 401 ? 'Usuario o contraseña incorrectos.' : 'Ocurrió un error al iniciar sesión.');
       setSnackbarSeverity('error');
       setSnackbarOpen(true);
     } finally {

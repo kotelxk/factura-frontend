@@ -129,7 +129,7 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
       }
       throw error(405,'Método no permitido');
     } catch(e) {
-      if(!e.apiStatus)log.error('SICOBA asistente: error de origen o consulta'); // Nunca registra datos, tokens ni contraseñas.
+      if(!e.apiStatus)log.error('SICOBA asistente: error de origen o consulta', { tipo:e.name, codigo:e.code, http:e.response?.status, causa:e.cause?.code, enfriamiento:e.message==='Origen temporalmente no disponible' }); // Sin datos, tokens ni contraseñas.
       if(!res.headersSent)enviar(e.apiStatus||503,{error:e.apiStatus?e.message:'No fue posible consultar la fuente. Intenta nuevamente.'});
     }
   });
