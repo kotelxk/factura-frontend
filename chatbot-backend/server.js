@@ -3,8 +3,8 @@ const http = require('node:http');
 const { randomBytes, createHash } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { crearConsultas } = require('./motor');
-const { responderDatos, claveProvincia } = require('../src/components/asistente/consultas');
-const { fechaChile } = require('../src/components/asistente/operaciones');
+const { responderDatos, claveProvincia } = require('../src/components/asistente/consultas.cjs');
+const { fechaChile } = require('../src/components/asistente/operaciones.cjs');
 const { desdeEntorno } = require('./fuenteSheets');
 
 const normal = s => String(s ?? '').trim().toLowerCase();

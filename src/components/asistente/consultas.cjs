@@ -1,4 +1,4 @@
-const {estados,normalizar,fechaChile,filtrarFacturas,esPendiente,pendientesOrdenados,tiemposTramitacion,compararProvincias,claveFactura} = require('./operaciones');
+const {estados,normalizar,fechaChile,filtrarFacturas,esPendiente,pendientesOrdenados,tiemposTramitacion,compararProvincias,claveFactura} = require('./operaciones.cjs');
 const meses='enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
 const referencia = f => [f.documento, f.empresa, f.cliente, f.provincia].join(' | ');
 const responsable = usuario => usuario && !/^null$/i.test(usuario) ? usuario : 'Sin usuario registrado';

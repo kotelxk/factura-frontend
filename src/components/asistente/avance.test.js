@@ -1,5 +1,5 @@
 import { provinciasDemo, responder } from './responder';
-import { diasEntre, antiguedad, pendientesOrdenados, tiemposTramitacion } from './operaciones';
+import { diasEntre, antiguedad, pendientesOrdenados, tiemposTramitacion } from './operaciones.cjs';
 import { generarCsv, enlaceAccion } from './acciones';
 const grupos = provinciasDemo('REGIONAL');
 test('calcula días calendario y no acepta fechas imposibles o invertidas',()=>{
