@@ -7,6 +7,22 @@ const datos=require('../src/components/asistente/demo.json');
 const env={SICOBA_IA:'granite',CLOUDFLARE_ACCOUNT_ID:'a'.repeat(32),CLOUDFLARE_API_TOKEN:'simulado'};
 const consultar=(pregunta,extra={})=>interpretar({pregunta,alcance:datos,provinciasConocidas:datos,fechaConsulta:'2026-12-29',...extra});
 const mock=plan=>({ok:true,json:async()=>({success:true,result:{response:JSON.stringify(plan)}})});
+test('si Granite confunde espera con conteo, SICOBA ordena por días desde envío a pago',async()=>{
+  const original=datos.flatMap(g=>g.facturas).find(f=>f.documento==='005');
+  const grupo={...datos.find(g=>g.provincia===original.provincia),facturas:[
+    {...original,documento:'010',fechaEnvioPago:'2026-12-27'},
+    {...original,documento:'020',fechaEnvioPago:'2026-12-01'}
+  ]};
+  let llamadas=0;
+  const ia=crearGranite(env,async()=>{llamadas++;return mock({accion:'contar',etapa:'registro_pago'});});
+  const r=await consultar('Qué facturas llevan caleta de tiempo esperando que les registren el pago',{ia,alcance:[grupo]});
+  assert.equal(llamadas,1);
+  assert.equal(r.filtros.accion,'antiguedad');
+  assert.equal(r.filtros.etapa,'registro_pago');
+  assert.match(r.respuesta.filas[0][0],/020/);
+  assert.match(r.respuesta.filas[0][1],/^28 días/);
+  assert.match(r.respuesta.filas[1][1],/^2 días/);
+});
 test('sin configuración no contacta a Cloudflare',()=>assert.equal(crearGranite({}),null));
 test('Granite recibe solo categorías y el cálculo utiliza el usuario y empresa locales',async()=>{
   let entrada;
