@@ -1,0 +1,34 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const bcrypt=require('bcryptjs');
+const {crearServidorProvisional}=require('./provisional');
+const datos=require('./demo');
+test('servidor provisional de mismo origen: SPA, acceso protegido, sin rutas de escritura ni secretos',async t=>{
+  const directorio=fs.mkdtempSync(path.join(os.tmpdir(),'sicoba-provisional-'));
+  fs.writeFileSync(path.join(directorio,'index.html'),'<html><title>SICOBA</title></html>');
+  fs.writeFileSync(path.join(directorio,'clave.json'),'no debe servirse');
+  const hash=await bcrypt.hash('clave-ficticia',4);
+  const fuente={usuarios:async()=>[{Usuario:'demo',Contraseña:hash,Rol:'PROVINCIAL','Provincia asignada':'Quillota'}],
+    datos:async()=>({datos,actualizadoEn:'2026-12-29T00:00:00Z'})};
+  const server=crearServidorProvisional({fuente,origen:'https://pruebas.example',directorio});
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));if(path.dirname(path.resolve(directorio))===path.resolve(os.tmpdir())&&path.basename(directorio).startsWith('sicoba-provisional-'))fs.rmSync(directorio,{recursive:true,force:true});});
+  const base='http://127.0.0.1:'+server.address().port;
+  const get=async ruta=>fetch(base+ruta);
+  const pag=await get('/bienvenida');assert.equal(pag.status,200);assert.match(pag.headers.get('content-security-policy'),/connect-src 'self'/);assert.match(await pag.text(),/SICOBA/);
+  assert.equal((await get('/healthz')).status,200);
+  assert.equal((await get('/clave.json')).status,404);
+  assert.equal((await get('/api/asistente/contexto')).status,401);
+  const post=(ruta,body,origen='https://pruebas.example',cookie)=>fetch(base+ruta,{method:'POST',headers:{Origin:origen,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)});
+  assert.equal((await post('/api/asistente/login',{usuario:'demo',contrasena:'clave-ficticia'},'https://ajeno.example')).status,403);
+  const login=await post('/api/asistente/login',{usuario:'demo',contrasena:'clave-ficticia'});
+  assert.equal(login.status,200);const set=login.headers.get('set-cookie');assert.match(set,/Secure/);assert.match(set,/HttpOnly/);assert.match(set,/SameSite=Strict/);
+  const cookie=set.split(';')[0];
+  const consulta=await post('/api/asistente/consulta',{pregunta:'Facturas'},'https://pruebas.example',cookie);assert.equal(consulta.status,200);assert.equal((await consulta.json()).respuesta.filas.length,2);
+  assert.equal((await post('/api/asistente/consulta',{pregunta:'Facturas',provincia:'Valparaíso'},'https://pruebas.example',cookie)).status,403);
+  assert.equal((await post('/api/asistente/modificar',{documento:'001'},'https://pruebas.example',cookie)).status,404);
+});

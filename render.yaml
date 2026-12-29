@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: sicoba-asistente-pruebas
+    runtime: node
+    branch: staging/asistente
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: npm ci && npm ci --prefix chatbot-backend && REACT_APP_SICOBA_STAGING=1 GENERATE_SOURCEMAP=false INLINE_RUNTIME_CHUNK=false DISABLE_ESLINT_PLUGIN=true CI=false npm run build
+    startCommand: node chatbot-backend/provisional.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: SICOBA_GOOGLE_CREDENTIALS_JSON
+        sync: false
+      - key: SICOBA_SHEETS_CONFIG_JSON
+        sync: false

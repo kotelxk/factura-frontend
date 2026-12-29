@@ -48,7 +48,7 @@ function gruposDesdeDatos(datos, sesion) {
     clientes:clientes.filter(f=>claveProvincia(f.provincia)===clave)
   })).sort((a,b)=>a.provincia.localeCompare(b.provincia,'es'));
 }
-function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=60*60_000, ttlAbsoluto=8*60*60_000, cookieSegura=false, log=console }) {
+function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=60*60_000, ttlAbsoluto=8*60*60_000, cookieSegura=false, servirWeb=null, log=console }) {
   const sesiones = new Map(), limites = new Map();
   const dummy = bcrypt.hashSync(randomBytes(24).toString('hex'),10);
   function limite(key,max,ms) {
@@ -90,8 +90,9 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
     const enviar=(status,obj)=>{res.statusCode=status;res.end(JSON.stringify(obj));};
     try {
       if (origin && !origenes.includes(origin)) throw error(403,'Origen no autorizado');
-      if (req.method==='OPTIONS') {res.statusCode=204;return res.end();}
       const ruta=new URL(req.url,'http://localhost').pathname;
+      if(servirWeb && !ruta.startsWith('/api/asistente/') && await servirWeb(req,res,ruta))return;
+      if (req.method==='OPTIONS') {res.statusCode=204;return res.end();}
       if (ruta==='/api/asistente/login' && req.method==='POST') {
         const ip=req.socket.remoteAddress;
         limite('login-ip:'+ip,15,15*60_000);
@@ -133,9 +134,9 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         const coincidencias=datos.facturas.filter(f=>Object.entries(campos).every(([k,v])=>claveProvincia(f[k])===claveProvincia(v)));
         if(coincidencias.length!==1)throw error(coincidencias.length?409:404,coincidencias.length?'Hay registros duplicados. Revisa el historial.':'Factura no encontrada.');
         const permitidos=['Número de documento','Provincia','Nombre de empresa','Número de cliente','Fecha de recepción','Mes de emisión','Fecha de envío de firma','Fecha de envío de pago','Fecha de pago','Usuario registro cuenta','Usuario de envío de firma','Usuario de envío de pago','Usuario registro pago','Monto total','Monto pagado','Monto registrado','Ubicación','Boleta PDF nombre','Boleta PDF ID'];
-        const cuenta=Object.fromEntries(permitidos.filter(k=>Object.hasOwn(coincidencias[0],k)).map(k=>[k,coincidencias[0][k]]));
+        const cuenta=Object.fromEntries(permitidos.filter(k=>Object.hasOwn(coincidencias[0],k)&&(!servirWeb||k!=='Boleta PDF ID')).map(k=>[k,coincidencias[0][k]]));
         const ruts=[...new Set(datos.empresas.filter(e=>claveProvincia(e.Empresa)===claveProvincia(empresa)&&String(e.Provincias||'').split(',').some(p=>claveProvincia(p)===claveProvincia(provincia))).map(e=>e['Rut empresa']).filter(Boolean))];
-        return enviar(200,{cuenta,rutEmpresa:ruts.length===1?ruts[0]:''});
+        return enviar(200,{cuenta,rutEmpresa:!servirWeb&&ruts.length===1?ruts[0]:''});
       }
       if(ruta==='/api/asistente/consulta'&&req.method==='POST') {
         const {pregunta,provincia='',referencia='',usuarioEsperado}=await cuerpo(req);

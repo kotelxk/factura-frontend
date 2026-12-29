@@ -16,8 +16,6 @@ import { FaUser, FaLock } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import logo from '../assets/VIALIDAD.jpg';
-import bcrypt from 'bcryptjs';
-import { buscarUsuarioPorNombre } from '../services/sheetdb';
 import { ASISTENTE_REAL, iniciarSesionAsistente } from '../services/asistenteApi';
 
 const Login = ({ onLogin }) => {
@@ -31,11 +29,6 @@ const Login = ({ onLogin }) => {
 
   const handleSnackbarClose = () => {
     setSnackbarOpen(false);
-  };
-
-  const normalizarRol = (rol) => {
-    if (!rol) return '';
-    return String(rol).trim().toUpperCase();
   };
 
   const handleLogin = async (e) => {
@@ -54,69 +47,12 @@ const Login = ({ onLogin }) => {
       setSnackbarSeverity('info');
       setSnackbarOpen(true);
 
-      if (ASISTENTE_REAL) {
-        try {
-          const sessionData = await iniciarSesionAsistente(usuario.trim(), contrasena);
-          localStorage.setItem('session', JSON.stringify(sessionData));
-          onLogin?.(sessionData);
-          navigate('/bienvenida');
-          return;
-        } catch (error) {
-          // Si el servicio de consultas está caído, conserva el acceso normal a SICOBA.
-          // El token del asistente jamás se crea a partir de este login alternativo.
-          if (!(error.status >= 500 || error.status === 429)) throw error;
-        }
-      }
-      const resultados = await buscarUsuarioPorNombre(usuario.trim());
-
-      if (!resultados || resultados.length === 0) {
-        setSnackbarMessage('Usuario no encontrado.');
-        setSnackbarSeverity('error');
-        setSnackbarOpen(true);
-        setIsLoading(false);
-        return;
-      }
-
-      const userData = resultados[0];
-
-      const usuarioSheet = userData['Usuario'];
-      const hashGuardado = userData['Contraseña'];
-      const rol = normalizarRol(userData['Rol']);
-      const provinciaAsignada = userData['Provincia asignada'] || '';
-
-      const passwordOk = await bcrypt.compare(contrasena, hashGuardado);
-
-      if (!passwordOk) {
-        setSnackbarMessage('Contraseña incorrecta.');
-        setSnackbarSeverity('error');
-        setSnackbarOpen(true);
-        setIsLoading(false);
-        return;
-      }
-
-      const sessionData = {
-        id: userData['ID'],
-        usuario: usuarioSheet,
-        rol,
-        provinciaAsignada,
-        isLoggedIn: true,
-      };
-
-      localStorage.setItem('session', JSON.stringify(sessionData));
-
-      if (onLogin) {
-        onLogin(sessionData);
-      }
-
-      setSnackbarMessage('Sesión iniciada correctamente.');
-      setSnackbarSeverity('success');
-      setSnackbarOpen(true);
-
-      setTimeout(() => {
-        navigate('/bienvenida');
-      }, 700);
+      const sessionData = await iniciarSesionAsistente(usuario.trim(), contrasena);
+      setContrasena('');
+      onLogin?.(sessionData);
+      navigate('/bienvenida');
     } catch (error) {
-      console.error('Error al iniciar sesión:', error);
+      // No mostrar credenciales ni datos de autenticación en la consola.
       setSnackbarMessage(ASISTENTE_REAL && error.status === 401 ? 'Usuario o contraseña incorrectos.' : 'Ocurrió un error al iniciar sesión.');
       setSnackbarSeverity('error');
       setSnackbarOpen(true);

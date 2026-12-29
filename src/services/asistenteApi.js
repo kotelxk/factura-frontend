@@ -1,8 +1,8 @@
 const base = (process.env.REACT_APP_ASISTENTE_API || '').replace(/\/+$/, '');
-export const ASISTENTE_REAL = Boolean(base);
+export const ASISTENTE_REAL = process.env.REACT_APP_SICOBA_STAGING === '1' || Boolean(base);
 async function solicitar(ruta, opciones = {}) {
   if (!ASISTENTE_REAL) throw new Error('El asistente real no está configurado.');
-  const destino = new URL(base, window.location.origin);
+  const destino = new URL(base || '/', window.location.origin);
   if (destino.protocol !== 'https:' && !['localhost','127.0.0.1','[::1]'].includes(destino.hostname)) throw new Error('El asistente requiere HTTPS.');
   let r;
   try { r = await fetch(base + '/api/asistente/' + ruta, {

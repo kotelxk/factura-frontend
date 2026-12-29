@@ -1,5 +1,5 @@
 import datos from './demo.json';
-import {responderDatos, resumenTramitacion, estados, claveProvincia} from './consultas';
+const {responderDatos, resumenTramitacion, estados, claveProvincia} = require('./consultas');
 export function provinciasDemo(rol, asignada) {
   if (rol === 'ADMIN' || rol === 'REGIONAL') return datos;
   if (rol === 'PROVINCIAL') return datos.filter(d => claveProvincia(d.provincia) === claveProvincia(asignada));

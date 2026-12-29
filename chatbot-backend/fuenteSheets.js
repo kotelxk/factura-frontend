@@ -90,10 +90,18 @@ function crearFuenteSheets({ config, solicitar, ahora = Date.now, ttl = 60_000, 
 }
 
 function desdeEntorno(env = process.env) {
-  if (!env.SICOBA_SHEETS_CONFIG) throw new Error('Falta SICOBA_SHEETS_CONFIG (ruta al archivo de rangos)');
-  const config = JSON.parse(fs.readFileSync(env.SICOBA_SHEETS_CONFIG,'utf8'));
+  if (!env.SICOBA_SHEETS_CONFIG_JSON && !env.SICOBA_SHEETS_CONFIG) throw new Error('Falta la configuración de rangos de SICOBA.');
+  let config,credentials;
+  try {config=JSON.parse(env.SICOBA_SHEETS_CONFIG_JSON||fs.readFileSync(env.SICOBA_SHEETS_CONFIG,'utf8'));}
+  catch {throw new Error('Configuración de rangos inválida.');}
+  if(env.SICOBA_GOOGLE_CREDENTIALS_JSON){
+    try {credentials=JSON.parse(env.SICOBA_GOOGLE_CREDENTIALS_JSON);}
+    catch {throw new Error('Credenciales de Google inválidas.');}
+    if(credentials?.type!=='service_account'||typeof credentials.private_key!=='string'||typeof credentials.client_email!=='string')
+      throw new Error('Se requiere una cuenta de servicio de Google.');
+  }
   const { GoogleAuth } = require('google-auth-library');
-  const auth = new GoogleAuth({ scopes:[READONLY] });
+  const auth = new GoogleAuth({ scopes:[READONLY],...(credentials?{credentials}:{}) });
   return crearFuenteSheets({ config, solicitar: async url => {
     const client = await auth.getClient();
     const r = await client.request({ url, method:'GET', timeout:12_000, retry:true, retryConfig:{retry:1,noResponseRetries:1,retryDelay:400} });
