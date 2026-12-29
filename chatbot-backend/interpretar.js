@@ -1,0 +1,116 @@
+'use strict';
+const {responderDatos}=require('../src/components/asistente/consultas.cjs');
+const {normalizar,estados,esPendiente}=require('../src/components/asistente/operaciones.cjs');
+const vocabulario=new Set(('a al con cual cuales cuantos cuantas cuanto que quien quienes cuando donde por para sin se me te le les las los la el un una unos unas de del en y o hay han ha tiene tienen tenia estan esta van va tengo tenemos son es era fue mas mayor alto grande maximo dame dime oye puedes podrias mostrar muestra muestrame ver lista listado listar cantidad numero total contar cuentame facturas factura cuentas cuenta documentos documento boletas boleta ingreso ingresaron ingresado ingresa registro registraron registrado registradas registrados registrar metio metieron metido subio subido cargo cargado usuario usuarios funcionario funcionarios persona empresa provincia cliente pagos pago pagaron pagadas pagados pagado paga pendientes pendiente faltan falta enviar envio firma enviado enviadas tramites tramite tiempo llevan esperando caleta dias mucho antiguas antiguos antiguedad hace rato todavia aun siguen quedan ya resumen informe reporte genera exporta descarga actividad ranking gestion favor po saber quiero necesito conocer todas todos esas esos registren registrarles registrarle espera atrasadas completar tramitar faltaria toca podis cachar cachai sacame mostrarme mandame mandaron mandadas mandar hechas hizo hicieron cargaron metidas carga figuran registran aparece aparecen existen contabiliza contabilizar suma tirame panorama general lidera encabeza encabezo ingresos registros tope valor monto antiguo antigua viejas faltando solucionar resueltas resuelto saca ensename muestre buscar busca desglose completo').split(' '));
+const mapa={firma:0,envio_pago:1,registro_pago:2,pagadas:3};
+const etiquetas={todas:'',pendientes:'pendientes',pagadas:'con pago registrado',firma:'pendientes de envío a firma',envio_pago:'pendientes de envío a pago',registro_pago:'pendientes de registro de pago'};
+const duda=()=>({respuesta:{texto:'No pude confirmar todos los filtros. Indica la empresa, provincia o usuario exacto y la etapa que quieres consultar.'}});
+function extraer(texto,opciones,tipo){
+  let valor;
+  for(const nombre of [...new Set(opciones.filter(Boolean))].sort((a,b)=>b.length-a.length)){
+    const n=normalizar(nombre);
+    if(!n || n==='null')continue;
+    const re=new RegExp('(?<![a-z0-9_.-])'+n.replace(/[.*+?^$()|[\]\\]/g,'\\$&')+'(?![a-z0-9_.-])','g');
+    texto=texto.replace(re,()=>{
+      if(valor && normalizar(valor)!==n)valor=false;
+      else if(valor!==false)valor=nombre;
+      return tipo;
+    });
+  }
+  return {texto,valor};
+}
+function etapaLocal(t){
+  if(/\b(sin pago registrado|registr(?:ar|en|arle|arles) (el )?pago|registro de pago)\b/.test(t))return 'registro_pago';
+  if(/\b(firma)\b/.test(t))return 'firma';
+  if(/\b(enviar|envio) a pago\b/.test(t))return 'envio_pago';
+  if(/\b(pagad[ao]s|pago registrado)\b/.test(t))return 'pagadas';
+  if(/\b(pendientes?|faltan?)\b/.test(t))return 'pendientes';
+}
+async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fechaConsulta,anterior,ia}){
+  const original=normalizar(pregunta).replace(/^[¿¡]+|[?!.]+$/g,'').trim();
+  const reglas=()=>({respuesta:responderDatos(pregunta,alcance,'',referencia,provinciasConocidas,{fechaConsulta})});
+  if(referencia&&/^(y )?(que le falta|en que estado (esta|va)|quien la registro|tiene pago registrado|cual es su estado)$/.test(original))return reglas();
+  if(!alcance.length || /^(como |ayuda |donde |elimina|modifica|registra |borra|actualiza|crea |agrega|ir al |abre |historial )/.test(original))return reglas();
+  if(original.startsWith('ver listado de: ')){
+    if(!anterior)return reglas();
+    return interpretar({pregunta:'Ver resultados',alcance,provinciasConocidas,referencia,fechaConsulta,anterior,ia});
+  }
+  const exportar=/^(exportamelas|exportalos|exportalas|descargalas|descargamelas|exportar|exporta eso)$/.test(original);
+  const detalle=/^(ver resultados|ver ranking completo|verlas|verlos|muestramelas|si|dale)$/.test(original);
+  const sigue=exportar||detalle||/^(y |de esas |de esos )/.test(original);
+  if(sigue&&!anterior)return {respuesta:{texto:'Primero haz una consulta para seleccionar las facturas.'}};
+  const facturas=alcance.flatMap(g=>g.facturas);
+  const p=extraer(original,provinciasConocidas.map(g=>g.provincia),'PROVINCIA');
+  const e=extraer(p.texto,[...facturas.map(f=>f.empresa),...alcance.flatMap(g=>g.empresas.map(x=>x.empresa))],'EMPRESA');
+  const u=extraer(e.texto,facturas.map(f=>f.registro),'USUARIO');
+  const t=u.texto.replace(/[,¿?¡!]/g,' ').replace(/\s+/g,' ').trim();
+  if([u,e,p].some(x=>x.valor===false))return duda();
+  if(!u.valor&&/\b(cuantas|cantidad de|cuantos)\b.*\b(registro|ingreso|metio|cargo|subio) (?!de pago|cada (usuario|funcionario)|el pago|pago)\S/.test(t))return duda();
+  if(!sigue&&!u.valor&&/^(resumen por |conteo por |cuantas facturas (registro|ingreso) cada |funcionarios$|quien(es)? (registro|ingreso|envio) (las )?(cuentas|facturas)$)/.test(t))return reglas();
+  if(!sigue&&!u.valor&&/\b(menos|menor)\b/.test(t)&&/\b(usuario|funcionario|quien|provincia)\b/.test(t))return reglas();
+  if(p.valor&&!alcance.some(g=>normalizar(g.provincia)===normalizar(p.valor)))return {respuesta:{texto:'Esa provincia no está disponible en tu selección actual.'}};
+  if(/\b(este ano|este mes|hoy|ayer|esta semana|ultimo mes)\b/.test(t))
+    return {respuesta:{texto:'¿Quieres filtrar por recepción? Indica el mes y año de recepción. No tengo la fecha exacta de digitación.'}};
+  if(!sigue&&!u.valor&&(/\b(pdf|inconsistencias|comparar|comparacion|clientes|empresas|tiempos|recepcion|recibid\w*|emitid\w*|emision|meses|saldo|montos|dinero|tramitacion)\b/.test(t)||
+    /^(factura|cuenta|documento|boleta) |^\d+$|^que le falta|^en que estado|^quien la |^resumen por |^funcionarios$/.test(t)||
+    /\b(?:cliente|documento|factura|boleta|cuenta)\s*(?:n[°º]?|#)?\s*[\w./-]*\d|(?:mas de|al menos|desde) \d+ dias/.test(t)))return reglas();
+  if(!sigue&&/\b(sin pago|impagas|deuda)\b/.test(t)&&!t.includes('sin pago registrado'))
+    return {respuesta:{texto:'¿Buscas las enviadas a pago sin registro de pago o todas las pendientes? La falta de registro no confirma una deuda.'}};
+  if(!exportar&&!detalle&&t.split(' ').some(x=>!vocabulario.has(x)&&!['EMPRESA','PROVINCIA','USUARIO'].includes(x))){
+    if(!sigue&&!u.valor&&/\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)\b/.test(t))return reglas();
+    return duda();
+  }
+  const filtros={...(sigue?anterior:{}),...(p.valor?{provincia:p.valor}:{}),...(e.valor?{empresa:e.valor}:{}),...(u.valor?{usuario:u.valor}:{})};
+  const grupos=alcance.filter(g=>!filtros.provincia||normalizar(g.provincia)===normalizar(filtros.provincia));
+  if(!grupos.length)return duda();
+  const conteo=/\b(cuantas|cuantos|cantidad|numero|contar|total de facturas)\b/.test(t);
+  const ranking=/\b(quien|quienes|usuario|funcionario|persona)\b/.test(t)&&/\b(mas|mayor)\b/.test(t);
+  const propio=/\b(registro|ingreso|subio|metio|cargo|registraron|ingresaron)\b/.test(t);
+  if(propio&&!u.valor&&!ranking&&conteo&&!/registro de pago/.test(t))return duda();
+  if(/\b(cuanto|total pagado|monto total|suma)\b/.test(t))return duda();
+  if(/\b(pagos?|firma)\b/.test(t)&&ranking)return reglas();
+  if(/\b(registro de pago|pago registrado)\b/.test(t)&&/\b(mayor|maximo|mas alto)\b/.test(t))return reglas();
+  const etapa=etapaLocal(t);
+  let accion=ranking?'ranking':/\b(mayor|maximo|mas alto|mas grande)\b/.test(t)&&/\b(pago|pagado)\b/.test(t)?'mayor_pago':
+    /\b(informe|reporte)\b/.test(t)&&/\b(usuarios|funcionarios)\b/.test(t)?'informe_usuarios':
+    /\b(antiguedad|antiguas|antiguos|tiempo|caleta|rato)\b/.test(t)?'antiguedad':
+    conteo?'contar':t.startsWith('resumen')?'resumen':sigue?anterior.accion:
+    /^(?:facturas|cuentas|pendientes|lista|ver |muestra|dame|que facturas|que cuentas)/.test(t)?'listar':null;
+  let modo='local';
+  const directo=/^(pendientes|resumen|facturas|cuentas|exporta informe de usuarios)$/.test(t);
+  if(ia&&!exportar&&!detalle&&!directo&&!/^y en PROVINCIA$/.test(t)){
+    try{
+      const plan=await ia(t);
+      if(plan.accion==='aclarar'&&!accion)return duda();
+      if(plan.accion!=='aclarar'){
+        if(!accion||(!conteo&&!ranking&&!sigue&&accion==='listar'))accion=plan.accion;
+        if(accion===plan.accion)modo='granite';
+      }
+      if(!etapa&&plan.etapa!=='todas'&&/\b(pago|pagar|pagaron|pagadas|pendiente|firma)\b/.test(t)&&accion!=='mayor_pago'&&!ranking)filtros.etapa=plan.etapa;
+    }catch{modo='limitado';}
+  }
+  if(modo==='limitado'&&!accion)return {respuesta:{texto:'Modo limitado. La IA no está disponible. Prueba «Resumen» o «Pendientes».',modo}};
+  if(!etapa&&!filtros.etapa&&/\b(pagaron|pagos|pago)\b/.test(t)&&['contar','listar'].includes(accion))return duda();
+  if(!accion||!['listar','contar','ranking','mayor_pago','antiguedad','informe_usuarios','resumen'].includes(accion))return duda();
+  filtros.accion=accion;
+  filtros.etapa=etapa||filtros.etapa||'todas';
+  if(!Object.hasOwn(etiquetas,filtros.etapa))return duda();
+  if(accion==='informe_usuarios'&&!/\b(usuarios|funcionarios)\b/.test(t)&&!sigue)return duda();
+  if(accion==='antiguedad'&&filtros.etapa==='pagadas')return duda();
+  const seleccion=grupos.map(g=>({...g,facturas:g.facturas.filter(f=>
+    (!filtros.empresa||normalizar(f.empresa)===normalizar(filtros.empresa))&&
+    (!filtros.usuario||normalizar(f.registro)===normalizar(filtros.usuario))&&
+    (filtros.etapa==='todas'||(filtros.etapa==='pendientes'?esPendiente(f):f.estado===estados[mapa[filtros.etapa]])))}));
+  const comando={contar:detalle||exportar?'Facturas':'Cuántas facturas hay',listar:'Facturas',ranking:detalle?'Resumen por usuario':'Quién registró más facturas',
+    antiguedad:'Pendientes más antiguos',mayor_pago:'Mayor pago',resumen:'Resumen',informe_usuarios:'Exporta informe de usuarios'}[accion];
+  const descargar=exportar||/^(exporta|descarga|genera) /.test(t);
+  const respuesta=responderDatos((descargar&&accion!=='informe_usuarios'?'Exporta informe de ':'')+comando,seleccion,'','',provinciasConocidas,{fechaConsulta});
+  const contexto=[filtros.empresa,filtros.usuario&&'Registradas por '+filtros.usuario,etiquetas[filtros.etapa]].filter(Boolean).join(' · ');
+  respuesta.texto=respuesta.texto.replace(/^1 facturas registradas/,'1 factura registrada');
+  if(contexto)respuesta.texto=contexto+' · '+respuesta.texto;
+  if(respuesta.seguimientoConsulta)respuesta.seguimientoConsulta.consulta=respuesta.seguimientoConsulta.label;
+  if(modo==='limitado')respuesta.nota=['Modo limitado. La IA no está disponible. Usé las reglas locales.',respuesta.nota].filter(Boolean).join(' ');
+  respuesta.modo=modo;
+  return {respuesta,filtros};
+}
+module.exports={interpretar};

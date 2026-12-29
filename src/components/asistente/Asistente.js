@@ -80,7 +80,8 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
       setOcupado(true);
       setError('');
       try {
-        const r=await consultarAsistente(consulta,actual,referencia,usuario);
+        const turno=mensajes[mensajes.length-1]?.respuesta?.turno;
+        const r=await consultarAsistente(consulta,actual,referencia,usuario,...(turno?[turno]:[]));
         respuesta=r.respuesta;setActualizado(r.actualizadoEn);
       } catch(e) {setError(e.message);if(e.status===401){setReconectar(true);setContexto(null);cambiar([]);}return;}
       finally {setOcupado(false);}
@@ -148,6 +149,7 @@ export default function Asistente({ rol, provinciaAsignada, usuario, onReiniciar
             {respuesta.alertas?.length > 0 && <div className="sc-alertas"><FiAlertTriangle/><span>{respuesta.alertas.join('. ')}.</span></div>}
             {respuesta.filas&&<ListaResultados respuesta={respuesta}/>}
             {i===mensajes.length-1&&respuesta.seguimientoConsulta&&<button type="button" className="sc-seguimiento" disabled={ocupado} onClick={()=>enviar(respuesta.seguimientoConsulta.label,respuesta.seguimientoConsulta.consulta)}>{respuesta.seguimientoConsulta.label}<FiArrowUpRight size={14}/></button>}
+            {respuesta.modo==='granite' && <p className="sc-nota">Interpretación con Granite · Cálculo de SICOBA</p>}
             {respuesta.nota && <p className="sc-nota">{respuesta.nota}</p>}
             {ASISTENTE_REAL && respuesta.acciones?.map((a,j)=>enlaceAccion(a) && <a key={j} className="sc-accion" href={enlaceAccion(a)}>{a.label} <FiArrowUpRight/></a>)}
           </div>

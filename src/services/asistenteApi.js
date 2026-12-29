@@ -27,6 +27,6 @@ export function cerrarSesionAsistente() {
   return Promise.resolve();
 }
 export const consultarContextoAsistente = () => solicitar('contexto');
-export const consultarAsistente = (pregunta,provincia,referencia,usuarioEsperado) => solicitar('consulta',{method:'POST',body:{pregunta,provincia,referencia:referencia||'',usuarioEsperado}});
+export const consultarAsistente = (pregunta,provincia,referencia,usuarioEsperado,turno) => solicitar('consulta',{method:'POST',body:{pregunta,provincia,referencia:referencia||'',usuarioEsperado,turno}});
 
 export const consultarFichaAsistente = (documento,empresa,cliente,provincia) => solicitar('factura',{method:'POST',body:{documento,empresa,cliente,provincia}});

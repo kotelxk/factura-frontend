@@ -3,7 +3,9 @@ const http = require('node:http');
 const { randomBytes, createHash } = require('node:crypto');
 const bcrypt = require('bcryptjs');
 const { crearConsultas } = require('./motor');
-const { responderDatos, claveProvincia } = require('../src/components/asistente/consultas.cjs');
+const { claveProvincia } = require('../src/components/asistente/consultas.cjs');
+const { interpretar } = require('./interpretar');
+const { crearGranite } = require('./granite');
 const { fechaChile } = require('../src/components/asistente/operaciones.cjs');
 const { desdeEntorno } = require('./fuenteSheets');
 
@@ -48,7 +50,7 @@ function gruposDesdeDatos(datos, sesion) {
     clientes:clientes.filter(f=>claveProvincia(f.provincia)===clave)
   })).sort((a,b)=>a.provincia.localeCompare(b.provincia,'es'));
 }
-function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=60*60_000, ttlAbsoluto=8*60*60_000, cookieSegura=false, servirWeb=null, log=console }) {
+function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127.0.0.1:3000'], ahora=Date.now, ttlSesion=60*60_000, ttlAbsoluto=8*60*60_000, cookieSegura=false, servirWeb=null, log=console, ia=crearGranite() }) {
   const sesiones = new Map(), limites = new Map();
   const dummy = bcrypt.hashSync(randomBytes(24).toString('hex'),10);
   function limite(key,max,ms) {
@@ -139,7 +141,7 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         return enviar(200,{cuenta,rutEmpresa:!servirWeb&&ruts.length===1?ruts[0]:''});
       }
       if(ruta==='/api/asistente/consulta'&&req.method==='POST') {
-        const {pregunta,provincia='',referencia='',usuarioEsperado}=await cuerpo(req);
+        const {pregunta,provincia='',referencia='',usuarioEsperado,turno}=await cuerpo(req);
         if(usuarioEsperado!==undefined && normal(usuarioEsperado)!==normal(sesion.usuario))throw error(401,'La sesión de SICOBA cambió. Vuelve a iniciar sesión.');
         if(typeof pregunta!=='string'||!pregunta.trim()||pregunta.length>300||
           typeof provincia!=='string'||provincia.length>100||typeof referencia!=='string'||referencia.length>300)
@@ -150,7 +152,17 @@ function crearServidor({ fuente, origenes = ['http://localhost:3000','http://127
         const alcance=provincia?grupos.filter(g=>claveProvincia(g.provincia)===claveProvincia(provincia)):grupos;
         const provinciasConocidas=[...datos.facturas.map(f=>f.Provincia),...datos.clientes.map(f=>f.Provincia),
           ...datos.empresas.flatMap(e=>String(e.Provincias||'').split(','))].filter(Boolean).map(p=>({provincia:String(p).trim()}));
-        const respuesta=responderDatos(pregunta,alcance,claveProvincia(provincia),referencia,provinciasConocidas,{fechaConsulta:fechaChile(ahora())});
+        const ses=sesiones.get(token(req));
+        if(!ses)throw error(401,'Sesión cerrada.');
+        const ambito=JSON.stringify([sesion.rol,sesion.provinciaAsignada,provincia]);
+        const previo=ses.memoria;
+        const anterior=previo&&previo.id===turno&&previo.ambito===ambito&&previo.hasta>ahora()?previo.filtros:null;
+        const {respuesta,filtros}=await interpretar({pregunta,alcance,referencia,provinciasConocidas,anterior,ia,fechaConsulta:fechaChile(ahora())});
+        if(sesiones.get(token(req))!==ses)throw error(401,'Sesión cerrada.');
+        if(filtros){
+          respuesta.turno=randomBytes(16).toString('hex');
+          ses.memoria={id:respuesta.turno,ambito,filtros,hasta:ahora()+600000};
+        }else delete ses.memoria;
         const maxFilas=respuesta.exportar?1000:100;
         if(respuesta.filas?.length>maxFilas){respuesta.totalFilas=respuesta.filas.length;respuesta.filas=respuesta.filas.slice(0,maxFilas);}
         if(respuesta.csv?.filas?.length>maxFilas)respuesta.csv.filas=respuesta.csv.filas.slice(0,maxFilas);
