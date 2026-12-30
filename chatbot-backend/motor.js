@@ -6,7 +6,10 @@ const iguales = (a, b) => clave(a) === clave(b);
 const meses = 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' ');
 
 function pesos(valor, vacio = null) {
-  const s = texto(valor).replace(/^\$ */, '');
+  let s = texto(valor).replace(/^\$ */, '');
+  // Los importes en CLP pueden venir formateados por Sheets con dos decimales cero.
+  if(/^(?:\d+|\d{1,3}(?:,\d{3})+)\.00$/.test(s))s=s.slice(0,-3).replaceAll(',','');
+  else if(/^(?:\d+|\d{1,3}(?:\.\d{3})+),00$/.test(s))s=s.slice(0,-3);
   if (!s) return vacio;
   if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)$/.test(s)) return null;
   const n = Number(s.replace(/\./g, ''));
@@ -53,6 +56,8 @@ function factura(f) {
     fechaRecepcion: recepcion(f['Fecha de recepción']),
     mesEmision: texto(f['Mes de emisión']),
     total: pesos(f['Monto total']),
+    registrado: pesos(f['Monto registrado']),
+    pagoVacio: !texto(f['Monto pagado']),
     pagado: pesos(f['Monto pagado'], 0),
     registro: texto(f['Usuario registro cuenta']),
     firma: texto(f['Usuario de envío de firma']),

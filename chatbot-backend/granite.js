@@ -1,9 +1,13 @@
 'use strict';
-const acciones = ['contar','listar','ranking','mayor_pago','antiguedad','resumen','informe_usuarios','aclarar'];
+const {operaciones,dimensiones}=require('./plan');
+const acciones = [...operaciones,'contar','listar','ranking','mayor_pago','antiguedad','resumen','informe_usuarios','aclarar'];
 const etapas = ['todas','pagadas','pendientes','firma','envio_pago','registro_pago'];
 const sistema = [
-  'Clasifica una consulta de facturas chilenas. Devuelve exclusivamente un objeto JSON con dos campos.',
+  'Clasifica una consulta de facturas chilenas. Devuelve exclusivamente un objeto JSON con accion y etapa. Solo cuando se solicite puedes añadir grupo o campo.',
   'accion: '+acciones.join(', ')+'. etapa: '+etapas.join(', ')+'.',
+  'grupo opcional: provincia, empresa, usuario, cliente, mes o estado. campo opcional: total, pagado o registrado.',
+  'distribucion agrupa cantidades. Para sumas, promedios, minimos y maximos indica campo. porcentaje requiere etapa.',
+  'EMPRESA, USUARIO, CLIENTE, PROVINCIA y PERIODO son filtros ya aplicados. Nunca devuelvas valores de filtros.',
   'ranking = persona que más ingresó cuentas. mayor_pago = máximo monto pagado individual.',
   'Determina accion y etapa por separado. firma, envio_pago y registro_pago son trámites pendientes.',
   'Si piden identificar los documentos que llevan más tiempo esperando, usa antiguedad. En Chile "caleta de tiempo" significa mucho tiempo.',
@@ -21,7 +25,10 @@ function crearGranite(env=process.env, solicitar=fetch, reloj=Date.now) {
   if(!/^[a-f0-9]{32}$/i.test(id||'') || !token?.trim()) throw new Error('Falta configurar Workers AI.');
   const url='https://api.cloudflare.com/client/v4/accounts/'+id+'/ai/run/@cf/ibm-granite/granite-4.0-h-micro';
   let pausa=0;
+  const cache=new Map();
   return async texto=>{
+    const previo=cache.get(texto);
+    if(previo&&previo.hasta>reloj())return {...previo.plan};
     if(reloj()<pausa) throw new Error('IA en pausa');
     const inicio=reloj();
     const r=await solicitar(url,{method:'POST',redirect:'error',signal:AbortSignal.timeout(5500),
@@ -50,8 +57,12 @@ function crearGranite(env=process.env, solicitar=fetch, reloj=Date.now) {
         'Formato inesperado. result='+forma(data.result)+', response='+forma(resultado.response)+
         ', choices='+forma(resultado.choices)+', tool_calls='+forma(resultado.tool_calls)});
     }
-    if(!plan || Object.keys(plan).length!==2 || !acciones.includes(plan.accion) || !etapas.includes(plan.etapa))
+    if(!plan || Object.keys(plan).some(k=>!['accion','etapa','grupo','campo'].includes(k)) ||
+       ('grupo' in plan&&!Object.hasOwn(dimensiones,plan.grupo))||
+       ('campo' in plan&&!['total','pagado','registrado'].includes(plan.campo)) || !acciones.includes(plan.accion) || !etapas.includes(plan.etapa))
       throw new Error('Clasificación no válida');
+    if(cache.size>=256)cache.delete(cache.keys().next().value);
+    cache.set(texto,{plan:{...plan},hasta:inicio+300000});
     return plan;
   };
 }
