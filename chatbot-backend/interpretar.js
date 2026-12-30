@@ -49,13 +49,26 @@ async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fech
   if(!original&&saludo.test(entrada))return {respuesta:{texto:'¡Hola! Puedo ayudarte a buscar facturas, revisar pendientes o consultar registros por usuario. ¿Qué quieres saber?'},filtros:anterior};
   if(saludo.test(entrada))pregunta=original;
   const provinciaDoc=original.match(/^(?:y )?(?:(?:a |de |en )?que provincia(?: es| corresponde| pertenece| esta| tiene)?|cual es la provincia(?: de)?)\s+(?:(?:la |el )?(?:factura|documento|boleta|cuenta)\s*)?(?:n[°º]?|#)?\s*(\d[\d./-]*)$/);
-  if(provinciaDoc){
-    const numero=provinciaDoc[1];
+  const autorDoc=original.match(/^(?:y )?quien (registro|ingreso|subio|cargo|digito|metio|registro el pago de|envio a firma|envio a pago) (?:(?:la |el )?(?:factura|documento|boleta|cuenta)\s*)?(?:numero |n[°º]?|#)?\s*(\d[\d./-]*)$/);
+  if(provinciaDoc||autorDoc){
+    const numero=provinciaDoc?.[1]??autorDoc[2];
     const coincidencias=alcance.flatMap(g=>g.facturas).filter(f=>normalizar(f.documento)===numero);
     if(!coincidencias.length)return {respuesta:{texto:'No encontré ese documento en tu selección.'}};
     if(coincidencias.length>1)return {respuesta:{texto:'Hay varios documentos con ese número. Indica la empresa y el cliente para identificar la factura.'}};
     const f=coincidencias[0];
     const ficha=responderDatos('Factura '+numero,alcance,'','',provinciasConocidas,{fechaConsulta});
+    if(autorDoc){
+      const [campo,verbo]=({
+        'registro el pago de':['registroPago','registró el pago de'],
+        'envio a firma':['firma','envió a firma'],
+        'envio a pago':['envioPago','envió a pago']
+      })[autorDoc[1]]||['registro','registró'];
+      const persona=String(f[campo]??'').trim();
+      const texto=persona&&!/^null$/i.test(persona)
+        ?persona+' '+verbo+' la factura '+numero+' de '+f.empresa+' ('+f.provincia+').'
+        :'No hay un usuario registrado para esa etapa de la factura '+numero+'.';
+      return {respuesta:{texto,referencia:ficha.referencia,acciones:ficha.acciones}};
+    }
     return {respuesta:{texto:'La factura '+numero+' de '+f.empresa+' figura en SICOBA con provincia '+f.provincia+'.',referencia:ficha.referencia,acciones:ficha.acciones}};
   }
   const reglas=()=>({respuesta:responderDatos(pregunta,alcance,'',referencia,provinciasConocidas,{fechaConsulta})});
@@ -72,9 +85,24 @@ async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fech
   const facturas=alcance.flatMap(g=>g.facturas);
   const p=extraer(original,provinciasConocidas.map(g=>g.provincia),'PROVINCIA');
   const e=extraer(p.texto,[...facturas.map(f=>f.empresa),...alcance.flatMap(g=>g.empresas.map(x=>x.empresa))],'EMPRESA');
+  const perfil=/^(?:y )?(?:quien es|que hizo|actividad de|informacion de|que sabes de) (?:el usuario |la usuaria )?(.+)$/.exec(e.texto);
+  if(perfil&&!/\b(mas|menos|mayor|menor|quien|que)\b/.test(perfil[1])&&!p.valor&&!e.valor){
+    const campos=['registro','firma','envioPago','registroPago'];
+    const persona=extraerUsuario(perfil[1],facturas.flatMap(f=>campos.map(k=>f[k])));
+    if(persona.ambiguo)return {respuesta:{texto:'Hay más de un usuario con ese nombre. Escribe su usuario exacto.'}};
+    if(!persona.valor||persona.texto!=='USUARIO')return {respuesta:{texto:'No encontré actividad con ese nombre en tu selección. Prueba con el usuario exacto de SICOBA.'}};
+    const [n,firma,envio,pago]=campos.map(k=>facturas.filter(f=>normalizar(f[k])===normalizar(persona.valor)).length);
+    const respuesta={texto:persona.valor+' es un usuario de SICOBA. En tu selección registró '+n+(n===1?' cuenta.':' cuentas.'),
+      nota:'Envíos a firma: '+firma+' · Envíos a pago: '+envio+' · Registros de pago: '+pago};
+    if(n)respuesta.seguimientoConsulta={label:'Ver cuentas registradas',consulta:'Ver resultados'};
+    return {respuesta,filtros:{usuario:persona.valor,accion:'contar',etapa:'todas'}};
+  }
   const u=extraerUsuario(e.texto,facturas.map(f=>f.registro));
   if(u.ambiguo)return {respuesta:{texto:'Hay más de un usuario con ese nombre. Escribe el usuario exacto, incluyendo puntos o guiones.'}};
-  const t=u.texto.replace(/[,¿?¡!]/g,' ').replace(/\s+/g,' ').trim();
+  const t=u.texto.replace(/[,¿?¡!]/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/\b(?:t+o+t+a+l+(?:e+s+)?|totla(?:es)?|toatles|totale)\b/g,'total')
+    .replace(/\b(facturas|registros|cuentas|documentos) (?:en )?total\b/g,'total de $1')
+    .replace(/\b(?:cuant[oa]s |cantidad de )?total de (facturas|registros|cuentas|documentos)\b/g,'cuantas $1');
   if([u,e,p].some(x=>x.valor===false))return duda();
   if(!u.valor&&/\bcuant[ao]s (?:registros |facturas |cuentas )?hizo\b/.test(t))return {respuesta:{texto:'No identifiqué al funcionario en tu selección. Escribe su usuario de SICOBA.'}};
   if(!u.valor&&/\b(cuantas|cantidad de|cuantos)\b.*\b(registro|ingreso|metio|cargo|subio) (?!de pago|cada (usuario|funcionario)|el pago|pago)\S/.test(t))return duda();
@@ -109,7 +137,7 @@ async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fech
     conteo?'contar':t.startsWith('resumen')?'resumen':sigue?anterior.accion:
     /^(?:facturas|cuentas|pendientes|lista|ver |muestra|dame|que facturas|que cuentas)/.test(t)?'listar':null;
   let modo='local';
-  const directo=/^(pendientes|resumen|facturas|cuentas|exporta informe de usuarios)$/.test(t);
+  const directo=/^(pendientes|resumen|facturas|cuentas|exporta informe de usuarios|cuant[oa]s (?:facturas|registros|cuentas|documentos)(?: hay)?)$/.test(t);
   if(ia&&!exportar&&!detalle&&!directo&&!/^y en PROVINCIA$/.test(t)){
     try{
       const plan=await ia(t);
