@@ -5,6 +5,36 @@ const {interpretar}=require('./interpretar');
 const demo=require('../src/components/asistente/demo.json');
 const grupos=demo.map(g=>({...g,facturas:g.facturas.map(f=>({...f,registro:f.registro==='demo2'?'ana.perez':f.registro}))}));
 const preguntar=(pregunta,alcance=grupos,extra={})=>interpretar({pregunta,alcance,provinciasConocidas:grupos,...extra});
+test('lenguaje informal, errores de escritura y documentos con ceros',async()=>{
+  for(const q of ['Oye, me podrías decir cuántas facutras hay en total porfa','¿Cuántas concretamente facturas tenemos?', 'Y cuántos regsitros hay','Quisiera saber cuántas cuentas hay actualmente']){
+    const r=await preguntar(q,[grupos[0]]);
+    assert.match(r.respuesta.texto,/4 facturas/,q);
+    assert.equal(r.respuesta.filas,undefined);
+  }
+  const autor=await preguntar('¿Me puedes confirmar quién fue el que registró la factura nro. 001 por favor?');
+  assert.match(autor.respuesta.texto,/registró la factura 001/);
+  assert.match((await preguntar('Háblame de Ana Pérez porfa')).respuesta.texto,/ana\.perez/);
+});
+test('Granite interpreta una frase libre sin ver los nombres y se respeta la provincia',async()=>{
+  let entrada;
+  const ia=async t=>{entrada=t;return {accion:'ranking',etapa:'todas'};};
+  const r=await preguntar('Oye, ¿quién va primero en registros en Quillota?',grupos,{ia});
+  assert.equal(entrada,'quien va primero en registros en PROVINCIA');
+  assert.equal(r.filtros.accion,'ranking');
+  assert.equal(r.filtros.provincia,'Quillota');
+  assert.match(r.respuesta.texto,/ana\.perez/);
+});
+test('filtros no resueltos nunca se convierten en conteos generales',async()=>{
+  let llamadas=0;
+  const ia=async()=>{llamadas++;return {accion:'contar',etapa:'todas'};};
+  for(const q of ['Cuántas facturas tiene Inventada','Cuántas facturas de Agua Demoo en Quillota','Cuántas cuentas de la empresa','Cuántas cuentas de Ana Peres','Cuántos registros en Desconocida','Cuántas facturas excepto Agua Demo','Cuántas facturas de nombre@dominio.cl']){
+    const r=await preguntar(q,grupos,{ia});
+    assert.equal(r.filtros,undefined,q);
+    assert.equal(r.respuesta.filas,undefined,q);
+    assert.doesNotMatch(r.respuesta.texto,/\d+ facturas/,q);
+  }
+  assert.equal(llamadas,0);
+});
 test('perfil por actividad y conteos de usuario no confunden la clasificación general',async()=>{
   for(const q of ['quien es ana perez','quien es ana.perez','cuantos registros hizo ana perez']){
     const r=await preguntar(q);
