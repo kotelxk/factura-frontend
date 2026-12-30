@@ -19,6 +19,22 @@ function extraer(texto,opciones,tipo){
   }
   return {texto,valor};
 }
+function extraerUsuario(texto,usuarios){
+  const nombres=new Map();
+  for(const usuario of usuarios.filter(Boolean)){
+    const id=normalizar(usuario);
+    if(!id||id==='null')continue;
+    for(const alias of [id,id.replace(/[._-]+/g,' ')]){
+      if(!nombres.has(alias))nombres.set(alias,new Map());
+      nombres.get(alias).set(id,usuario);
+    }
+  }
+  const encontrado=extraer(texto,[...nombres.keys()],'USUARIO');
+  if(!encontrado.valor)return encontrado;
+  const opciones=nombres.get(encontrado.valor);
+  if(opciones.size>1)return {ambiguo:true};
+  return {...encontrado,valor:opciones.values().next().value};
+}
 function etapaLocal(t){
   if(/\b(sin pago registrado|registr(?:ar|en|arle|arles) (el )?pago|registro de pago)\b/.test(t))return 'registro_pago';
   if(/\b(firma)\b/.test(t))return 'firma';
@@ -27,7 +43,21 @@ function etapaLocal(t){
   if(/\b(pendientes?|faltan?)\b/.test(t))return 'pendientes';
 }
 async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fechaConsulta,anterior,ia}){
-  const original=normalizar(pregunta).replace(/^[¿¡]+|[?!.]+$/g,'').trim();
+  const saludo=/^(?:hola+|buenas(?: tardes| noches)?|buenos dias|holi)(?=$|[\s,!?.])/;
+  const entrada=normalizar(pregunta).replace(/^[¿¡]+|[?!.]+$/g,'').trim();
+  const original=entrada.replace(saludo,'').replace(/^[\s,!?.¿¡]+/,'');
+  if(!original&&saludo.test(entrada))return {respuesta:{texto:'¡Hola! Puedo ayudarte a buscar facturas, revisar pendientes o consultar registros por usuario. ¿Qué quieres saber?'},filtros:anterior};
+  if(saludo.test(entrada))pregunta=original;
+  const provinciaDoc=original.match(/^(?:y )?(?:(?:a |de |en )?que provincia(?: es| corresponde| pertenece| esta| tiene)?|cual es la provincia(?: de)?)\s+(?:(?:la |el )?(?:factura|documento|boleta|cuenta)\s*)?(?:n[°º]?|#)?\s*(\d[\d./-]*)$/);
+  if(provinciaDoc){
+    const numero=provinciaDoc[1];
+    const coincidencias=alcance.flatMap(g=>g.facturas).filter(f=>normalizar(f.documento)===numero);
+    if(!coincidencias.length)return {respuesta:{texto:'No encontré ese documento en tu selección.'}};
+    if(coincidencias.length>1)return {respuesta:{texto:'Hay varios documentos con ese número. Indica la empresa y el cliente para identificar la factura.'}};
+    const f=coincidencias[0];
+    const ficha=responderDatos('Factura '+numero,alcance,'','',provinciasConocidas,{fechaConsulta});
+    return {respuesta:{texto:'La factura '+numero+' de '+f.empresa+' figura en SICOBA con provincia '+f.provincia+'.',referencia:ficha.referencia,acciones:ficha.acciones}};
+  }
   const reglas=()=>({respuesta:responderDatos(pregunta,alcance,'',referencia,provinciasConocidas,{fechaConsulta})});
   if(referencia&&/^(y )?(que le falta|en que estado (esta|va)|quien la registro|tiene pago registrado|cual es su estado)$/.test(original))return reglas();
   if(!alcance.length || /^(como |ayuda |donde |elimina|modifica|registra |borra|actualiza|crea |agrega|ir al |abre |historial )/.test(original))return reglas();
@@ -42,9 +72,11 @@ async function interpretar({pregunta,alcance,provinciasConocidas,referencia,fech
   const facturas=alcance.flatMap(g=>g.facturas);
   const p=extraer(original,provinciasConocidas.map(g=>g.provincia),'PROVINCIA');
   const e=extraer(p.texto,[...facturas.map(f=>f.empresa),...alcance.flatMap(g=>g.empresas.map(x=>x.empresa))],'EMPRESA');
-  const u=extraer(e.texto,facturas.map(f=>f.registro),'USUARIO');
+  const u=extraerUsuario(e.texto,facturas.map(f=>f.registro));
+  if(u.ambiguo)return {respuesta:{texto:'Hay más de un usuario con ese nombre. Escribe el usuario exacto, incluyendo puntos o guiones.'}};
   const t=u.texto.replace(/[,¿?¡!]/g,' ').replace(/\s+/g,' ').trim();
   if([u,e,p].some(x=>x.valor===false))return duda();
+  if(!u.valor&&/\bcuant[ao]s (?:registros |facturas |cuentas )?hizo\b/.test(t))return {respuesta:{texto:'No identifiqué al funcionario en tu selección. Escribe su usuario de SICOBA.'}};
   if(!u.valor&&/\b(cuantas|cantidad de|cuantos)\b.*\b(registro|ingreso|metio|cargo|subio) (?!de pago|cada (usuario|funcionario)|el pago|pago)\S/.test(t))return duda();
   if(!sigue&&!u.valor&&/^(resumen por |conteo por |cuantas facturas (registro|ingreso) cada |funcionarios$|quien(es)? (registro|ingreso|envio) (las )?(cuentas|facturas)$)/.test(t))return reglas();
   if(!sigue&&!u.valor&&/\b(menos|menor)\b/.test(t)&&/\b(usuario|funcionario|quien|provincia)\b/.test(t))return reglas();
